@@ -7,11 +7,12 @@
 Talk to it, type to it, or let Claude Code, Codex or Cursor work it like a codebase.<br>
 Whatever is on the table, the model works out what to do; physics says whether it worked.
 
-<img src="docs/demo.gif" width="800" alt="The robot arm stacks blocks, puts fruit in a basket and a donut on a soda, each checked by physics.">
+<table><tr>
+<td><img src="docs/overview-cam.jpg" width="420" alt="An xArm 6 at a wooden table with blocks, fruit, a donut, a soda can, a scanned mug, an egg, a glass and a water bottle."></td>
+<td><img src="docs/robot-eye.jpg" width="420" alt="What the robot sees from its wrist: each thing it knows boxed and labelled with where it is."></td>
+</tr><tr><td align="center"><sub>The room, on Viam's cloud simulator</sub></td><td align="center"><sub>What the robot sees, live</sub></td></tr></table>
 
-**[▶ Video: 47 seconds](https://github.com/ChierHu/talk-to-the-hand/blob/main/docs/demo.mp4)** (speeded up three times where it says 3×)
-
-**[Run it](#run-it)  ·  [Let an agent drive](#let-an-agent-drive)  ·  [Things to say](#things-to-say)  ·  [Plug in your AI](#plug-in-your-ai)  ·  [The test](#the-test)  ·  [Make it yours](#make-it-yours)**
+**[Try it](#try-it-in-30-seconds)  ·  [Run it](#run-it)  ·  [Let an agent drive](#let-an-agent-drive)  ·  [Things to say](#things-to-say)  ·  [Plug in your AI](#plug-in-your-ai)  ·  [The test](#the-test)  ·  [Make it yours](#make-it-yours)**
 
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0071e3?style=flat-square)
 ![Simulator: MuJoCo](https://img.shields.io/badge/simulator-MuJoCo-34c759?style=flat-square)
@@ -19,6 +20,27 @@ Whatever is on the table, the model works out what to do; physics says whether i
 ![No training](https://img.shields.io/badge/no%20training-no%20VLA-ff3b30?style=flat-square)
 
 </div>
+
+## Try it in 30 seconds
+
+Open the [**talk-to-the-hand**](https://talk-to-the-hand_hackathons.viamapplications.com) page, pick the machine, and say *"put the egg in the bin"*. No key, no setup.
+
+For anything else, use the brain built into Viam: on the machine's page in the [Viam app](https://app.viam.com), click **AI assistant** (bottom right), choose **Astra**, and say:
+
+> Read simjam-test's notes, then: put the mug in the basket
+
+It reads the robot's manual, looks at the table, plans the moves, and the physics referee says whether it worked.
+
+### Checked today on Viam's cloud simulator
+
+| Who's driving | Said | Result |
+| :-- | :-- | :-- |
+| The page, no AI at all | "Oh could you find the eggs and put the eggs in the bin" | ✅ PASS, never taught what an egg is: found by size |
+| The page, no AI at all | "Could you throw the water bottle in the bin" | ✅ PASS |
+| The page, no AI at all | "Put the donut on the soda" | ✅ PASS, 1.4 mm off centre |
+| Astra, in the Viam app | "pick up the egg and put it in the bin" | ✅ PASS, with no hints |
+| Astra, in the Viam app | "put the cup in the bin" | ✅ PASS |
+| Claude Code, through [`agent/hand.py`](agent/hand.py) | "put the salt in the basket" | ✅ PASS in 6.6 s |
 
 ## Why
 
@@ -57,7 +79,7 @@ The first start downloads about 200 MB. The robot is ready when simjam-test says
 
 Every new table has blocks, fruit and a soda on it, and four everyday things: a mug scanned from a real one ([Google Scanned Objects](https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/), CC-BY 4.0, via [mujoco_scanned_objects](https://github.com/kevinzakka/mujoco_scanned_objects)), an egg, a water bottle and a glass. Nobody taught the robot what they are. The model works them out from the picture.
 
-[`agent/hand.py`](agent/hand.py) turns the robot into something a coding agent already knows how to use, and [`agent/AGENTS.md`](agent/AGENTS.md) tells it how. Open this repo in Claude Code, Codex or Cursor and say *"put the salt in the basket"*. It runs:
+[`agent/hand.py`](agent/hand.py) turns the robot into something a coding agent already knows how to use, and [`agent/AGENTS.md`](agent/AGENTS.md) tells it how. Open this repo in Claude Code, Codex or Cursor and say *"put the salt in the basket"* (a salt cellar was on that table). It runs:
 
 ```sh
 python agent/hand.py look          # a map of everything on the table, plus see.jpg and room.jpg
