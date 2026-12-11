@@ -172,3 +172,13 @@ def test_leaves_what_it_does_not_know_to_a_bigger_brain(sentence):
     """Never 'everything in the bin' because it didn't catch what."""
     with pytest.raises(UnknownSentenceError):
         understand(sentence, TABLE, FIELD, ALL)
+
+
+@pytest.mark.parametrize("sentence", ["Could you put the egg in the box", "would you stack the blocks", "Can you tidy up", "kindly stack the blocks", "麻烦把积木叠起来", "能不能把积木叠起来", "Stack the blocks, thanks"])
+def test_asking_nicely_counts_as_please(sentence):
+    assert said_please(sentence)
+
+
+@pytest.mark.parametrize("sentence", ["Stack the blocks!", "put the egg in the box", "you can stack the blocks"])
+def test_orders_are_still_orders(sentence):
+    assert not said_please(sentence)

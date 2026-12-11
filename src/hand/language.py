@@ -17,7 +17,7 @@ from hand.scene import Field, Scene, in_box
 
 # The magic word, in a few languages.
 MAGIC = re.compile(
-    r"[\s,，]*(?:\b(?:please|pleas|pls|plz|por favor|s['’]il (?:vous|te) pla[iî]t|bitte|per favore)\b|[请請]问?|麻[烦煩]你?|拜[托託]你?|お願いします|ください|제발)[\s,，]*",
+    r"[\s,，]*(?:\b(?:please|pleas|pls|plz|kindly|thanks|thank you|^(?:could|would|can|will) you|por favor|s['’]il (?:vous|te) pla[iî]t|bitte|per favore)\b|能不能|可不可以|谢谢|[请請]问?|麻[烦煩]你?|拜[托託]你?|お願いします|ください|제발)[\s,，]*",
     re.I,
 )
 

@@ -179,7 +179,7 @@ async function play(hand, command, answer) {
 export class BrainError extends Error {}
 
 // The magic word, as the robot hears it (the robot checks again for itself).
-const POLITE = /\b(please|pls|plz|por favor|bitte|per favore)\b|s'il (vous|te) pla[iî]t|[请請]|麻[烦煩]|拜[托託]|お願い|ください|제발/i;
+const POLITE = /\b(please|pls|plz|kindly|thanks|thank you|por favor|bitte|per favore)\b|^\s*(could|would|can|will) you\b|s'il (vous|te) pla[iî]t|[请請]|麻[烦煩]|拜[托託]|能不能|可不可以|谢谢|お願い|ください|제발/i;
 
 /** Ask a big model what to do: it sees what the robot sees, and answers with a goal or moves from the manual. */
 async function think(hand, said, last) {
