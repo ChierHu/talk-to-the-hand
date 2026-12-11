@@ -67,3 +67,18 @@ def test_a_bare_table_is_laid_again():
         assert await game.ready()
         assert not any(off_table(t, FIELD) for t in (await game.truth()).values())
     asyncio.run(restart())
+
+
+def test_scanned_things_are_moved_by_their_scene_prop_name():
+    """The mug and the toys come from the things scene, whose props are called things/<name>."""
+    async def deal():
+        world = World()
+        game = Game(Robot(), world, FIELD)
+        game.settled = lambda: asyncio.sleep(0)
+        await game.deal(1)
+        return world.at, await game.truth()
+
+    at, truth = asyncio.run(deal())
+    assert "things/mug" in at and "mug" not in at
+    assert "things/dog" in at
+    assert all("/" not in name for name in truth)

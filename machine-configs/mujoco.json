@@ -311,6 +311,14 @@
       "notes": "The same view as overview-cam, under the name the Sim Jam's Overseer looks for."
     },
     {
+      "name": "things",
+      "api": "rdk:component:generic",
+      "model": "viam-labs:mujoco-sim:scene",
+      "frame": {"parent": "world"},
+      "attributes": {"world": "sim-world", "mjcf": "${packages.module.m_hackathons_talk-to-the-hand}/cell/things.xml"},
+      "notes": "Toys and a mug scanned from real ones (Google Scanned Objects, CC-BY 4.0). Props things/mug, things/dog and so on."
+    },
+    {
       "name": "robot-eye",
       "api": "rdk:component:camera",
       "model": "hackathons:talk-to-the-hand:robot-eye",

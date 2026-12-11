@@ -1,0 +1,290 @@
+<mujoco model="things">
+  <asset>
+    <texture type="2d" name="mug-tex" file="gso/mug/texture.png"/>
+    <material name="mug-mat" texture="mug-tex" specular="0.3" shininess="0.3"/>
+    <mesh name="mug" file="gso/mug/model.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c0" file="gso/mug/model_collision_0.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c1" file="gso/mug/model_collision_1.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c2" file="gso/mug/model_collision_10.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c3" file="gso/mug/model_collision_11.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c4" file="gso/mug/model_collision_12.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c5" file="gso/mug/model_collision_13.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c6" file="gso/mug/model_collision_14.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c7" file="gso/mug/model_collision_15.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c8" file="gso/mug/model_collision_16.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c9" file="gso/mug/model_collision_17.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c10" file="gso/mug/model_collision_18.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c11" file="gso/mug/model_collision_19.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c12" file="gso/mug/model_collision_2.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c13" file="gso/mug/model_collision_20.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c14" file="gso/mug/model_collision_21.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c15" file="gso/mug/model_collision_22.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c16" file="gso/mug/model_collision_23.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c17" file="gso/mug/model_collision_24.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c18" file="gso/mug/model_collision_25.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c19" file="gso/mug/model_collision_26.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c20" file="gso/mug/model_collision_27.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c21" file="gso/mug/model_collision_28.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c22" file="gso/mug/model_collision_29.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c23" file="gso/mug/model_collision_3.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c24" file="gso/mug/model_collision_30.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c25" file="gso/mug/model_collision_31.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c26" file="gso/mug/model_collision_4.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c27" file="gso/mug/model_collision_5.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c28" file="gso/mug/model_collision_6.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c29" file="gso/mug/model_collision_7.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c30" file="gso/mug/model_collision_8.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug-c31" file="gso/mug/model_collision_9.obj" scale="0.6 0.6 0.6"/>
+    <texture type="2d" name="dinosaur-tex" file="gso/dinosaur/texture.png"/>
+    <material name="dinosaur-mat" texture="dinosaur-tex" specular="0.3" shininess="0.3"/>
+    <mesh name="dinosaur" file="gso/dinosaur/model.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c0" file="gso/dinosaur/model_collision_0.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c1" file="gso/dinosaur/model_collision_1.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c2" file="gso/dinosaur/model_collision_10.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c3" file="gso/dinosaur/model_collision_11.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c4" file="gso/dinosaur/model_collision_12.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c5" file="gso/dinosaur/model_collision_13.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c6" file="gso/dinosaur/model_collision_14.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c7" file="gso/dinosaur/model_collision_15.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c8" file="gso/dinosaur/model_collision_16.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c9" file="gso/dinosaur/model_collision_17.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c10" file="gso/dinosaur/model_collision_18.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c11" file="gso/dinosaur/model_collision_19.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c12" file="gso/dinosaur/model_collision_2.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c13" file="gso/dinosaur/model_collision_20.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c14" file="gso/dinosaur/model_collision_21.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c15" file="gso/dinosaur/model_collision_22.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c16" file="gso/dinosaur/model_collision_23.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c17" file="gso/dinosaur/model_collision_24.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c18" file="gso/dinosaur/model_collision_25.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c19" file="gso/dinosaur/model_collision_26.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c20" file="gso/dinosaur/model_collision_27.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c21" file="gso/dinosaur/model_collision_28.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c22" file="gso/dinosaur/model_collision_29.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c23" file="gso/dinosaur/model_collision_3.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c24" file="gso/dinosaur/model_collision_30.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c25" file="gso/dinosaur/model_collision_31.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c26" file="gso/dinosaur/model_collision_4.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c27" file="gso/dinosaur/model_collision_5.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c28" file="gso/dinosaur/model_collision_6.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c29" file="gso/dinosaur/model_collision_7.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c30" file="gso/dinosaur/model_collision_8.obj" scale="1.0 1.0 1.0"/>
+    <mesh name="dinosaur-c31" file="gso/dinosaur/model_collision_9.obj" scale="1.0 1.0 1.0"/>
+    <texture type="2d" name="dog-tex" file="gso/dog/texture.png"/>
+    <material name="dog-mat" texture="dog-tex" specular="0.3" shininess="0.3"/>
+    <mesh name="dog" file="gso/dog/model.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c0" file="gso/dog/model_collision_0.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c1" file="gso/dog/model_collision_1.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c2" file="gso/dog/model_collision_10.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c3" file="gso/dog/model_collision_11.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c4" file="gso/dog/model_collision_12.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c5" file="gso/dog/model_collision_13.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c6" file="gso/dog/model_collision_14.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c7" file="gso/dog/model_collision_15.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c8" file="gso/dog/model_collision_16.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c9" file="gso/dog/model_collision_17.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c10" file="gso/dog/model_collision_18.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c11" file="gso/dog/model_collision_19.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c12" file="gso/dog/model_collision_2.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c13" file="gso/dog/model_collision_20.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c14" file="gso/dog/model_collision_21.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c15" file="gso/dog/model_collision_22.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c16" file="gso/dog/model_collision_23.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c17" file="gso/dog/model_collision_24.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c18" file="gso/dog/model_collision_25.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c19" file="gso/dog/model_collision_26.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c20" file="gso/dog/model_collision_27.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c21" file="gso/dog/model_collision_28.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c22" file="gso/dog/model_collision_29.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c23" file="gso/dog/model_collision_3.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c24" file="gso/dog/model_collision_30.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c25" file="gso/dog/model_collision_31.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c26" file="gso/dog/model_collision_4.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c27" file="gso/dog/model_collision_5.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c28" file="gso/dog/model_collision_6.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c29" file="gso/dog/model_collision_7.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c30" file="gso/dog/model_collision_8.obj" scale="0.35 0.35 0.35"/>
+    <mesh name="dog-c31" file="gso/dog/model_collision_9.obj" scale="0.35 0.35 0.35"/>
+    <texture type="2d" name="elephant-tex" file="gso/elephant/texture.png"/>
+    <material name="elephant-mat" texture="elephant-tex" specular="0.3" shininess="0.3"/>
+    <mesh name="elephant" file="gso/elephant/model.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c0" file="gso/elephant/model_collision_0.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c1" file="gso/elephant/model_collision_1.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c2" file="gso/elephant/model_collision_10.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c3" file="gso/elephant/model_collision_11.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c4" file="gso/elephant/model_collision_12.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c5" file="gso/elephant/model_collision_13.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c6" file="gso/elephant/model_collision_14.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c7" file="gso/elephant/model_collision_15.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c8" file="gso/elephant/model_collision_16.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c9" file="gso/elephant/model_collision_17.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c10" file="gso/elephant/model_collision_18.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c11" file="gso/elephant/model_collision_19.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c12" file="gso/elephant/model_collision_2.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c13" file="gso/elephant/model_collision_20.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c14" file="gso/elephant/model_collision_21.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c15" file="gso/elephant/model_collision_22.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c16" file="gso/elephant/model_collision_23.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c17" file="gso/elephant/model_collision_24.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c18" file="gso/elephant/model_collision_25.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c19" file="gso/elephant/model_collision_26.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c20" file="gso/elephant/model_collision_27.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c21" file="gso/elephant/model_collision_28.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c22" file="gso/elephant/model_collision_29.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c23" file="gso/elephant/model_collision_3.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c24" file="gso/elephant/model_collision_30.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c25" file="gso/elephant/model_collision_31.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c26" file="gso/elephant/model_collision_4.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c27" file="gso/elephant/model_collision_5.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c28" file="gso/elephant/model_collision_6.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c29" file="gso/elephant/model_collision_7.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c30" file="gso/elephant/model_collision_8.obj" scale="0.3 0.3 0.3"/>
+    <mesh name="elephant-c31" file="gso/elephant/model_collision_9.obj" scale="0.3 0.3 0.3"/>
+  </asset>
+  <worldbody>
+    <body name="mug" pos="-0.150 1.35 -0.7065">
+      <freejoint/>
+      <geom type="mesh" mesh="mug" material="mug-mat" pos="-0.00006 0.00069 -0.04046" contype="0" conaffinity="0" group="2" mass="0"/>
+      <geom type="mesh" mesh="mug-c0" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c1" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c2" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c3" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c4" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c5" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c6" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c7" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c8" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c9" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c10" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c11" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c12" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c13" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c14" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c15" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c16" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c17" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c18" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c19" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c20" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c21" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c22" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c23" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c24" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c25" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c26" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c27" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c28" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c29" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c30" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c31" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+    </body>
+    <body name="dinosaur" pos="-0.060 1.35 -0.7074">
+      <freejoint/>
+      <geom type="mesh" mesh="dinosaur" material="dinosaur-mat" pos="0.00011 0.00001 -0.03955" contype="0" conaffinity="0" group="2" mass="0"/>
+      <geom type="mesh" mesh="dinosaur-c0" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c1" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c2" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c3" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c4" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c5" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c6" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c7" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c8" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c9" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c10" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c11" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c12" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c13" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c14" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c15" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c16" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c17" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c18" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c19" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c20" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c21" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c22" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c23" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c24" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c25" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c26" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c27" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c28" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c29" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c30" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dinosaur-c31" pos="0.00011 0.00001 -0.03955" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+    </body>
+    <body name="dog" pos="0.030 1.35 -0.7121">
+      <freejoint/>
+      <geom type="mesh" mesh="dog" material="dog-mat" pos="-0.00085 -0.00020 -0.03488" contype="0" conaffinity="0" group="2" mass="0"/>
+      <geom type="mesh" mesh="dog-c0" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c1" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c2" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c3" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c4" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c5" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c6" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c7" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c8" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c9" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c10" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c11" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c12" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c13" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c14" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c15" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c16" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c17" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c18" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c19" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c20" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c21" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c22" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c23" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c24" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c25" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c26" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c27" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c28" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c29" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c30" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="dog-c31" pos="-0.00085 -0.00020 -0.03488" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+    </body>
+    <body name="elephant" pos="0.120 1.35 -0.7064">
+      <freejoint/>
+      <geom type="mesh" mesh="elephant" material="elephant-mat" pos="-0.00192 0.00245 -0.04057" contype="0" conaffinity="0" group="2" mass="0"/>
+      <geom type="mesh" mesh="elephant-c0" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c1" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c2" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c3" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c4" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c5" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c6" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c7" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c8" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c9" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c10" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c11" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c12" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c13" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c14" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c15" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c16" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c17" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c18" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c19" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c20" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c21" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c22" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c23" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c24" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c25" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c26" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c27" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c28" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c29" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c30" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="elephant-c31" pos="-0.00192 0.00245 -0.04057" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+    </body>
+  </worldbody>
+</mujoco>

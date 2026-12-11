@@ -56,9 +56,18 @@ MAX_MISSES = 4
 # Everyday clutter: on every new table a few of these turn up where the robot has never seen them.
 # It knows nothing about them but their names, which are for the referee: a big model has to make them out.
 CLUTTER = {
-    "cup": (64, 80), "pill-bottle": (36, 62), "egg": (44, 56), "salt": (38, 78), "tape": (62, 24), "sponge": (72, 28),
-    "water-bottle": (56, 140), "glass": (62, 90), "candle": (40, 80), "jar": (62, 70),
+    "egg": (44, 56), "water-bottle": (56, 140), "glass": (62, 90),
+    # scanned from real things (Google Scanned Objects): props of the things scene
+    "mug": (54, 81), "dinosaur": (46, 79), "dog": (65, 70), "elephant": (57, 81),
 }
+SCANNED = {"mug", "dinosaur", "dog", "elephant"}
+
+
+def prop(name: str) -> str:
+    """The simulator's name for a thing."""
+    return f"things/{name}" if name in SCANNED else name
+
+
 CLUTTER_SPOTS = [(612.0, y) for y in (-200.0, -120.0, -40.0, 40.0, 120.0)]  # in view of the wrist camera from home
 PARKED = (-150.0, 900.0)  # off the table, on the floor, out of sight
 
@@ -86,7 +95,7 @@ class Game:
         """Where everything really is."""
         out: Scene = {}
         for name in [*self.names, *self.out]:
-            pose = (await self.world.do_command({"command": "get_prop_pose", "prop": name}))["pose"]
+            pose = (await self.world.do_command({"command": "get_prop_pose", "prop": prop(name)}))["pose"]
             x, y, z = (1000 * v for v in pose["position"])
             w, _, _, k = pose["orientation_wxyz"]
             yaw = math.degrees(2 * math.atan2(k, w))
@@ -97,7 +106,7 @@ class Game:
         """Have the physics engine move something."""
         half = math.radians(thing.yaw) / 2
         await self.world.do_command({
-            "command": "set_prop_pose", "prop": thing.name, "position": [thing.x / 1000, thing.y / 1000, thing.z / 1000 + 0.001],
+            "command": "set_prop_pose", "prop": prop(thing.name), "position": [thing.x / 1000, thing.y / 1000, thing.z / 1000 + 0.001],
             "orientation_wxyz": [math.cos(half), 0.0, 0.0, math.sin(half)],
         })
 
