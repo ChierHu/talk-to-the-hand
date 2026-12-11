@@ -82,3 +82,29 @@ def test_scanned_things_are_moved_by_their_scene_prop_name():
     assert "things/mug" in at and "mug" not in at
     assert "things/dog" in at
     assert all("/" not in name for name in truth)
+
+
+class MadeUp(World):
+    """A world where someone has just added a rubber duck."""
+
+    async def do_command(self, command):
+        if command["command"] == "measure":
+            if command["prop"] != "duck":
+                raise KeyError(command["prop"])
+            return {"prop": "duck", "size_m": [0.07, 0.05, 0.06], "center_m": [0.6, 0.1, -0.01], "top_z_m": 0.02}
+        return await super().do_command(command)
+
+
+def test_a_thing_added_while_playing_can_be_met_and_judged():
+    async def meet():
+        world = MadeUp()
+        game = Game(Robot(), world, FIELD)
+        game.settled = lambda: asyncio.sleep(0)
+        await game.deal(1)
+        world.at["duck"] = [0.6, 0.1, -0.01]
+        met = await game.meet("duck")
+        return met, await game.truth()
+
+    met, truth = asyncio.run(meet())
+    assert met == {"name": "duck", "width": 50, "height": 60}
+    assert truth["duck"].width == 50

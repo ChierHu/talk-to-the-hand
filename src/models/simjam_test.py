@@ -7,6 +7,7 @@
     {"command": "status"}                                the last result, or how the current round is going
     {"command": "look"}                                  what the robot sees, and where
     {"command": "eye"}                                   the same as a picture: a JPEG, in base64
+    {"command": "meet", "prop": "duck"}                  get to know a prop someone added, so goals can name it
     {"command": "help"}                                  everything a person or a chatbot needs to know
 """
 
@@ -190,9 +191,11 @@ class SimJamTest(Generic, EasyResource):
             return await self.look()
         if cmd == "eye":
             return await self.eye()
+        if cmd == "meet":
+            return await self.game.meet(command["prop"])
         if cmd == "help":
             return manual(self.game.field, GREMLINS, self.game.playbook) | {
                 "clutter": {name: {"width": w, "height": h} for name, (w, h) in self.game.clutter.items() if name in self.game.out},
                 "clutter_note": "Everyday things put out on this table at random. The robot has never seen them: find them in look's objects and the picture, pick them by x, y. Their names are for goals the referee checks.",
             }
-        raise ValueError(f"Unknown command {cmd!r}. Use reset, run, exam, status, look, eye or help.")
+        raise ValueError(f"Unknown command {cmd!r}. Use reset, run, exam, status, look, eye, meet or help.")

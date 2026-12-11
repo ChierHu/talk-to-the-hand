@@ -77,6 +77,7 @@ class Game:
         self.robot, self.world, self.field, self.names = robot, world, field, list(field.kinds)
         self.clutter = CLUTTER if clutter is None else clutter  # name: (width, height), in mm
         self.out: list[str] = []  # the clutter on the table now
+        self.met: dict[str, tuple[int, int]] = {}  # things someone added to the simulator while playing: (width, height)
         self.playbook = playbook or Playbook()
         self.diary: list[str] = []  # what the robot has been up to this round
         self.moves = self.misses = 0
@@ -89,17 +90,28 @@ class Game:
         LOGGER.info(text)
         self.diary.append(text)
 
+    @property
+    def known(self) -> list[str]:
+        return [*self.names, *self.out, *self.met]
+
+    async def meet(self, name: str) -> dict:
+        """Get to know a prop someone added to the simulator, so the referee can judge goals about it."""
+        size = (await self.world.do_command({"command": "measure", "prop": name}))["size_m"]
+        self.met[name] = (round(1000 * min(size[0], size[1])), round(1000 * size[2]))
+        self.note(f"Met the {name}")
+        return {"name": name, "width": self.met[name][0], "height": self.met[name][1]}
+
     # The physics engine's side
 
     async def truth(self) -> Scene:
         """Where everything really is."""
         out: Scene = {}
-        for name in [*self.names, *self.out]:
+        for name in self.known:
             pose = (await self.world.do_command({"command": "get_prop_pose", "prop": prop(name)}))["pose"]
             x, y, z = (1000 * v for v in pose["position"])
             w, _, _, k = pose["orientation_wxyz"]
             yaw = math.degrees(2 * math.atan2(k, w))
-            out[name] = self.field.thing(name, x, y, z, yaw) if name in self.names else Thing(name, x, y, z, yaw, *self.clutter[name], False)
+            out[name] = self.field.thing(name, x, y, z, yaw) if name in self.names else Thing(name, x, y, z, yaw, *(self.met.get(name) or self.clutter[name]), False)
         return out
 
     async def put(self, thing: Thing) -> None:
@@ -170,8 +182,8 @@ class Game:
         before = await self.truth()
         if goal is None and moves is None and wants_nothing(said):
             return await self.hold_still(said, before)
-        planned = read_moves(moves, [*self.names, *self.out], self.field) if moves is not None else []
-        steps = read_goal(goal, [*self.names, *self.out]) if goal is not None else []
+        planned = read_moves(moves, self.known, self.field) if moves is not None else []
+        steps = read_goal(goal, self.known) if goal is not None else []
         await self.put_down()
         self.note(f"Heard {said!r}")
         if not planned and not steps:
