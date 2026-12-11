@@ -3,14 +3,14 @@
   "module_id": "hackathons:simon-says",
   "visibility": "public",
   "url": "https://github.com/ChierHu/simon-says-simjam",
-  "description": "TODO: one sentence on what your simulation does.",
+  "description": "Simon Says for a simulated xArm 6. Say what it should do with the blocks, to a chatbot or a microphone; it looks, does it, and physics decides whether it did.",
   "markdown_link": "README.md",
   "models": [
     {
       "api": "rdk:service:generic",
       "model": "hackathons:simon-says:simjam-test",
       "markdown_link": "README.md",
-      "short_description": "Resets the scene and runs the task once."
+      "short_description": "Resets the table, plays a round of Simon Says, and reports pass or fail."
     }
   ],
   "entrypoint": "dist/main",
