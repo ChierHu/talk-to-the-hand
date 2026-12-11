@@ -13,18 +13,18 @@
         "floor_texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/floor.png",
         "lighting": {
           "lights": [
-            {"type": "directional", "direction": [-0.45, 0.35, -1], "position": [1.2, -0.9, 2.6], "color": [0.46, 0.45, 0.44]},
-            {"type": "directional", "direction": [0.5, -0.6, -1], "position": [-1.2, 1.4, 2.6], "color": [0.34, 0.35, 0.37], "shadows": false},
-            {"type": "directional", "direction": [-1, 0.1, -0.45], "position": [2.5, -0.3, 1.4], "color": [0.22, 0.22, 0.22], "shadows": false}
+            {"type": "directional", "direction": [-0.45, 0.35, -1], "position": [1.2, -0.9, 2.6], "color": [0.62, 0.61, 0.6]},
+            {"type": "directional", "direction": [0.8, 0.55, -0.55], "position": [-1.6, -1.2, 1.6], "color": [0.34, 0.36, 0.52], "shadows": false},
+            {"type": "directional", "direction": [-1, 0.1, -0.45], "position": [2.5, -0.3, 1.4], "color": [0.16, 0.16, 0.17], "shadows": false}
           ],
-          "headlight": 1.0,
-          "skybox": [[0.96, 0.97, 0.98], [0.86, 0.87, 0.9]]
+          "headlight": 0.7,
+          "skybox": [[0.07, 0.07, 0.085], [0.13, 0.13, 0.15]]
         },
         "props": [
-          {"name": "red", "type": "cube", "size": 0.04, "position": [0.36, -0.18, 0.009], "mass": 0.06, "color": [1.0, 0.15, 0.13]},
-          {"name": "yellow", "type": "cube", "size": 0.04, "position": [0.36, -0.06, 0.009], "mass": 0.06, "color": [1.0, 0.78, 0.0]},
-          {"name": "green", "type": "cube", "size": 0.04, "position": [0.36, 0.06, 0.009], "mass": 0.06, "color": [0.13, 0.72, 0.3]},
-          {"name": "blue", "type": "cube", "size": 0.04, "position": [0.5, -0.18, 0.009], "mass": 0.06, "color": [0.0, 0.4, 1.0]},
+          {"name": "red", "type": "cube", "size": 0.04, "position": [0.36, -0.18, 0.009], "mass": 0.06, "color": [1.0, 0.2, 0.17]},
+          {"name": "yellow", "type": "cube", "size": 0.04, "position": [0.36, -0.06, 0.009], "mass": 0.06, "color": [1.0, 0.82, 0.04]},
+          {"name": "green", "type": "cube", "size": 0.04, "position": [0.36, 0.06, 0.009], "mass": 0.06, "color": [0.17, 0.8, 0.34]},
+          {"name": "blue", "type": "cube", "size": 0.04, "position": [0.5, -0.18, 0.009], "mass": 0.06, "color": [0.04, 0.5, 1.0]},
           {
             "name": "orange",
             "type": "mesh",
@@ -41,7 +41,7 @@
             "threshold": 1,
             "position": [0.5, 0.06, 0.01],
             "mass": 0.08,
-            "color": [0.52, 0.2, 0.8]
+            "color": [0.66, 0.3, 0.95]
           },
           {
             "name": "donut",
@@ -59,7 +59,7 @@
             "threshold": 1,
             "position": [0.5, 0.14, 0.027],
             "mass": 0.06,
-            "color": [0.0, 0.62, 0.68]
+            "color": [0.1, 0.76, 0.84]
           },
           {
             "name": "bin-floor",
@@ -68,7 +68,7 @@
             "scale": [16.0, 16.0, 0.5],
             "position": [0.42, 0.3, -0.0095],
             "fixed": true,
-            "color": [0.82, 0.83, 0.86]
+            "color": [0.4, 0.41, 0.45]
           },
           {
             "name": "bin-back",
@@ -77,7 +77,7 @@
             "scale": [0.5, 16.0, 8.0],
             "position": [0.3425, 0.3, 0.028],
             "fixed": true,
-            "color": [0.82, 0.83, 0.86]
+            "color": [0.4, 0.41, 0.45]
           },
           {
             "name": "bin-front",
@@ -86,7 +86,7 @@
             "scale": [0.5, 16.0, 8.0],
             "position": [0.4975, 0.3, 0.028],
             "fixed": true,
-            "color": [0.82, 0.83, 0.86]
+            "color": [0.4, 0.41, 0.45]
           },
           {
             "name": "bin-left",
@@ -95,7 +95,7 @@
             "scale": [15.0, 0.5, 8.0],
             "position": [0.42, 0.2225, 0.028],
             "fixed": true,
-            "color": [0.82, 0.83, 0.86]
+            "color": [0.4, 0.41, 0.45]
           },
           {
             "name": "bin-right",
@@ -104,7 +104,7 @@
             "scale": [15.0, 0.5, 8.0],
             "position": [0.42, 0.3775, 0.028],
             "fixed": true,
-            "color": [0.82, 0.83, 0.86]
+            "color": [0.4, 0.41, 0.45]
           },
           {
             "name": "basket-floor",
@@ -159,7 +159,7 @@
       "api": "rdk:component:generic",
       "model": "viam-labs:mujoco-sim:obstacle",
       "frame": {"parent": "world", "translation": {"x": 300, "y": 0, "z": -17.0}, "geometry": {"type": "box", "x": 1100, "y": 1300, "z": 10}},
-      "attributes": {"world": "sim-world", "color": [0.98, 0.98, 0.99], "texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/mat.png"}
+      "attributes": {"world": "sim-world", "color": [0.09, 0.09, 0.1], "texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/mat.png"}
     },
     {
       "name": "arm",
@@ -187,11 +187,19 @@
       "attributes": {"world": "sim-world", "width": 1280, "height": 720, "fov_deg": 43.4, "depth": true, "depth_width": 640, "depth_height": 360, "near_m": 0.01}
     },
     {
+      "name": "crane",
+      "api": "rdk:component:arm",
+      "model": "viam-labs:mujoco-sim:arm",
+      "frame": {"parent": "world"},
+      "attributes": {"world": "sim-world", "mjcf": "${packages.module.m_hackathons_talk-to-the-hand}/cell/crane.xml", "max_joint_deg_s": 90},
+      "notes": "The cameraman: an invisible crane that swings overview-cam around the table. It is not the robot."
+    },
+    {
       "name": "overview-cam",
       "api": "rdk:component:camera",
       "model": "viam-labs:mujoco-sim:camera",
-      "frame": {"parent": "world", "translation": {"x": 1750, "y": -350, "z": 850}},
-      "attributes": {"world": "sim-world", "target": [0.31, 0.0, 0.225], "width": 1280, "height": 720, "fov_deg": 37}
+      "frame": {"parent": "crane"},
+      "attributes": {"world": "sim-world", "width": 1280, "height": 720, "fov_deg": 37}
     }
   ],
   "services": [

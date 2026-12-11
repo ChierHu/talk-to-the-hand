@@ -1,10 +1,12 @@
 // The page at https://talk-to-the-hand_hackathons.viamapplications.com. Viam hosts it (see "applications" in
 // meta.json), signs people in and lets them pick a machine. All this does is listen, pass on, and show.
 
-import { GenericServiceClient, MachineConnectionEvent, StreamClient, createRobotClient } from "https://cdn.jsdelivr.net/npm/@viamrobotics/sdk@0.80.1/dist/main.es.js";
+import { ArmClient, GenericServiceClient, MachineConnectionEvent, StreamClient, createRobotClient } from "https://cdn.jsdelivr.net/npm/@viamrobotics/sdk@0.80.1/dist/main.es.js";
 
 const SERVICE = "simjam-test";
 const CAMERA = "overview-cam";
+const CRANE = "crane"; // the camera rides on it
+const VIEW = { pan: -0.2384, tilt: 0.3991, dolly: 0 }; // radians, radians, metres: how the crane starts out
 const IDEAS = [
   { say: "Stack the blocks!" },
   { say: "Please stack the blocks" },
@@ -48,7 +50,40 @@ async function connect() {
   machine.on(MachineConnectionEvent.CONNECTED, look);
   machine.on(MachineConnectionEvent.DISCONNECTED, () => show("off", "Reconnecting…"));
   await look();
+  lookAround(new ArmClient(machine, CRANE));
   return new GenericServiceClient(machine, SERVICE);
+}
+
+// Looking around
+
+let aim = () => {}; // point the camera where `view` says, once we're connected
+let view = { ...VIEW };
+
+const within = (low, x, high) => Math.min(high, Math.max(low, x));
+
+/** Drag to walk around the table, scroll to get closer, double-click to go back. */
+function lookAround(crane) {
+  let [swinging, again] = [false, false];
+  aim = async () => {
+    again = swinging;
+    if (swinging) return;
+    swinging = true;
+    try {
+      await crane.doCommand({ command: "set_joint_targets_radians", values: [view.pan, view.tilt, view.dolly] });
+    } finally {
+      swinging = false;
+    }
+    if (again) aim();
+  };
+  const turn = (pan, tilt, dolly) => {
+    view = { pan: within(-6.2, view.pan + pan, 6.2), tilt: within(0.08, view.tilt + tilt, 1.45), dolly: within(-0.5, view.dolly + dolly, 1.1) };
+    aim();
+  };
+  const eye = $("eye");
+  eye.onpointerdown = ({ pointerId }) => eye.setPointerCapture(pointerId);
+  eye.onpointermove = ({ buttons, movementX, movementY }) => buttons && turn(-0.006 * movementX, 0.004 * movementY, 0);
+  eye.addEventListener("wheel", ({ deltaY }) => turn(0, 0, -0.001 * deltaY), { passive: true });
+  eye.ondblclick = () => ((view = { ...VIEW }), aim());
 }
 
 // Talking
@@ -122,6 +157,7 @@ async function newTable() {
   const answer = bubble("", "Laying the table…");
   const { seed } = await (await robot).doCommand({ command: "reset" });
   write(answer, "New table!", `Number ${seed}`);
+  aim(); // a reset puts the camera back as well
 }
 
 // Listening
@@ -166,7 +202,7 @@ listen();
 
 robot = connect();
 robot.then(
-  () => bubble("", "Hi! Tell me what to do.", "Mind your manners."),
+  () => bubble("", "Hi! Tell me what to do.", "Mind your manners. Drag to look around."),
   (error) => {
     show("off", "Offline");
     bubble("fail", error instanceof NoMachineError ? "Which robot?" : "I can't reach the robot", error.message);

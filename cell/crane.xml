@@ -1,0 +1,32 @@
+<!-- The cameraman: an invisible crane that carries overview-cam around the table, for viam-labs:mujoco-sim.
+     Joints: pan and tilt about a point over the middle of the table, then dolly towards it. It weighs nothing much and touches nothing. -->
+<mujoco model="crane">
+  <compiler angle="degree" autolimits="true"/>
+  <option integrator="implicitfast"/>
+
+  <worldbody>
+    <body name="pan" pos="0.31 0 0.12" gravcomp="1">
+      <inertial pos="0 0 0" mass="0.1" diaginertia="0.01 0.01 0.01"/>
+      <joint name="pan" axis="0 0 1" range="-360 360"/>
+      <body name="tilt" gravcomp="1">
+        <inertial pos="0 0 0" mass="0.1" diaginertia="0.01 0.01 0.01"/>
+        <joint name="tilt" axis="0 -1 0" range="3 85"/>
+        <body name="dolly" pos="1.9 0 0" gravcomp="1">
+          <inertial pos="0 0 0" mass="0.1" diaginertia="0.01 0.01 0.01"/>
+          <joint name="dolly" type="slide" axis="-1 0 0" range="-0.6 1.2"/>
+          <site name="attachment_site" xyaxes="0 1 0 0 0 -1"/> <!-- z ahead, y down, as Viam likes its cameras -->
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="pan" joint="pan" kp="100" kv="12"/>
+    <position name="tilt" joint="tilt" kp="100" kv="12"/>
+    <position name="dolly" joint="dolly" kp="200" kv="10"/>
+  </actuator>
+
+  <keyframe>
+    <key name="home" qpos="-0.2384 0.3991 0" ctrl="-0.2384 0.3991 0"/>
+  </keyframe>
+</mujoco>

@@ -17,7 +17,7 @@ from hand.scene import Field, Scene, above, boxed, in_box
 GAP = 90.0  # mm between the middles of neighbours: room for the jaws
 CROWDED = 78.0  # mm; closer than this and the jaws might hit the neighbour
 TIGHT = 68.0  # mm; when there is no better spot
-TOUCHING = 44.0  # mm; closer than this and the things themselves would
+TOUCHING = 40.0  # mm; closer than this and the things themselves would
 
 
 @dataclass(frozen=True)

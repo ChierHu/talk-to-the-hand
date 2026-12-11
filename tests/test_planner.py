@@ -7,7 +7,7 @@ import pytest
 
 from hand.errors import BadGoalError, NotSeenError
 from hand.goals import check, judge, read_goal
-from hand.language import understand
+from hand.language import pyramid, understand
 from hand.planner import next_move
 from hand.scene import Thing, Field
 
@@ -96,3 +96,13 @@ def test_the_referee_says_no():
 def test_builds_things_whose_blocks_stand_close_together(seed):
     bridge = [["at", "red", 450, -45], ["at", "blue", 450, 5], ["at", "green", 450, -20, 48]]
     play(read_goal(bridge, NAMES)[0], layout(seed))
+
+
+def test_a_neighbour_that_is_where_it_should_be_is_not_in_the_way():
+    """A pyramid's two bottom blocks stand 44 mm apart, give or take however far off the first one was put."""
+    scene = {
+        "red": FIELD.thing("red", sum(FIELD.x) / 2, sum(FIELD.y) / 2 - 21), "yellow": FIELD.thing("yellow", 500, 100),
+        "green": FIELD.thing("green", 350, 100),
+    }
+    move = next_move(pyramid(["red", "yellow", "green"], FIELD), scene, scene, FIELD)
+    assert (move.thing, move.why) == ("yellow", "yellow goes to its mark")
