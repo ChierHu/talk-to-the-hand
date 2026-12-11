@@ -247,24 +247,50 @@ function likeliest(guesses) {
   return [...guesses].map(({ transcript }) => transcript).reduce((best, next) => (score(next) > score(best) ? next : best));
 }
 
+/** Hold the mic button (or the space bar) to talk; let go to send. Pauses don't cut you off. */
 function listen() {
   const Ear = window.SpeechRecognition ?? window.webkitSpeechRecognition;
   if (!Ear) return void ($("mic").hidden = true);
-  const ear = Object.assign(new Ear(), { interimResults: true, maxAlternatives: 5 });
+  const ear = Object.assign(new Ear(), { continuous: true, interimResults: true, maxAlternatives: 5 });
+  let held = false; // the button is down: keep listening, however long the pauses
+  let before = ""; // what was heard before the browser stopped listening by itself
   ear.onstart = () => document.body.classList.add("listening");
-  ear.onresult = ({ results }) => ($("say").value = [...results].map(likeliest).join(""));
-  ear.onerror = ({ error }) => error === "no-speech" || error === "aborted" || bubble("fail", "I can't hear you", error);
-  ear.onend = () => {
-    document.body.classList.remove("listening");
-    document.forms[0].requestSubmit();
+  ear.onresult = ({ results }) => ($("say").value = before + [...results].map(likeliest).join(""));
+  ear.onerror = ({ error }) => {
+    if (error === "no-speech" || error === "aborted") return;
+    held = false; // no microphone, no permission, no network: don't try again and again
+    bubble("fail", "I can't hear you", error);
   };
-  $("mic").onclick = () => {
-    if (document.body.classList.contains("listening")) return ear.stop();
+  ear.onend = () => {
+    if (held) {
+      before = $("say").value && `${$("say").value} `;
+      return ear.start(); // the browser stopped by itself while the button is still down
+    }
+    document.body.classList.remove("listening");
+    if ($("say").value.trim()) document.forms[0].requestSubmit();
+  };
+  const down = (event) => {
+    event.preventDefault();
+    if (held) return;
+    held = true;
+    before = "";
     speechSynthesis.cancel();
     $("say").value = "";
     ear.lang = $("tongue").value;
-    ear.start();
+    if (event.pointerId !== undefined) $("mic").setPointerCapture(event.pointerId);
+    if (!document.body.classList.contains("listening")) ear.start(); // else it starts again when the last one ends
   };
+  const up = () => {
+    if (!held) return;
+    held = false;
+    ear.stop(); // then onend sends what was heard
+  };
+  $("mic").onpointerdown = down;
+  $("mic").onpointerup = $("mic").onpointercancel = $("mic").onlostpointercapture = up;
+  $("mic").oncontextmenu = (event) => event.preventDefault(); // a long press on a phone
+  const typing = () => ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName);
+  addEventListener("keydown", (event) => event.code === "Space" && !event.repeat && !typing() && down(event));
+  addEventListener("keyup", (event) => event.code === "Space" && up());
 }
 
 // Off we go
@@ -304,7 +330,7 @@ listen();
 robot = connect();
 robot.then(peek).catch(console.error);
 robot.then(
-  () => bubble("", "Hi! Tell me what to do.", "Drag to look around."),
+  () => bubble("", "Hi! Tell me what to do.", "Hold 🎤 (or the space bar) to talk, let go to send. Drag to look around."),
   (error) => {
     show("off", "Offline");
     bubble("fail", error instanceof NoMachineError ? "Which robot?" : "I can't reach the robot", error.message);
