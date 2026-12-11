@@ -15,12 +15,12 @@ from viam.components.gripper import Gripper
 from viam.services.motion import Motion
 
 from simon.errors import BlockedError, GraspFailedError
-from simon.kinematics import Path, Tip, arch, joints_for, points_down, square_yaw, swing, tip_at, wrap
+from simon.kinematics import Path, Tip, arch, joints_for, points_down, square_yaw, swing, tip_at
 from simon.scene import Block, Field, Scene, apart, fill_in
 from simon.vision import CameraPose, depth_from_viam, find_blocks
 
 LOOK_FROM = Tip(395.0, 0.0, 325.0)  # the whole table is in the wrist camera's view from here
-ELSEWHERE = (Tip(340.0, 210.0, 325.0), Tip(340.0, -210.0, 325.0), Tip(300.0, 0.0, 325.0))  # where else to look for a lost block
+ELSEWHERE = (Tip(500.0, 0.0, 325.0), Tip(340.0, 210.0, 325.0), Tip(340.0, -210.0, 325.0), Tip(300.0, 0.0, 325.0))  # where else to look for a lost block
 OPEN, AJAR = 100, 62  # how far the jaws open, in percent: all the way, and just enough for one block
 CLEARANCE = 25.0  # mm between what the gripper carries and the tallest thing it passes over
 
@@ -69,6 +69,12 @@ class Robot:
         start = tip_at(here)
         await self.follow(arch(start, stop, max(over, stop.z), speed or self.speed, here, self.joint_speed))
 
+    async def reach(self, tip: Tip) -> None:
+        """Up, over and down to `tip`: straight there if it's at the height the fingertips are at now."""
+        joints = await self.joints()
+        here = tip_at(joints) if points_down(joints) else LOOK_FROM
+        await self.go(tip, over=max(here.z, tip.z))
+
     async def gesture(self, poses: list[list[float]], joint_speed: float | None = None) -> None:
         here = await self.joints()
         await self.follow(swing(here, poses, joint_speed or self.joint_speed))
@@ -102,7 +108,7 @@ class Robot:
         rgb = np.asarray(picture.resize((depth.shape[1], depth.shape[0]), Image.Resampling.BOX))
         pose = CameraPose.from_viam((await self.motion.get_pose(self.camera.name, "world")).pose)
         pose.at[0] += self.lens_offset
-        return find_blocks(rgb, depth, pose, focal, self.blocks, self.field)
+        return find_blocks(rgb, depth, pose, focal, self.blocks, self.field, self.memory)
 
     # Handling
 
@@ -120,9 +126,9 @@ class Robot:
             raise GraspFailedError(f"dropped the {block.name} block")
 
     async def place(self, x: float, y: float, z: float, yaw: float, scene: Scene) -> None:
-        """Put down what the gripper holds, with the block's middle at (x, y, z)."""
+        """Put down what the gripper holds, with its middle at (x, y, z). `scene` is everything else."""
         here = tip_at(await self.joints())
-        down = Tip(x, y, z + 2.0, square_yaw(yaw, here.yaw))
+        down = Tip(x, y, z + 2.0, self.jaw_yaw(Block("", x, y, z, yaw), scene, here.yaw))
         await self.go(down, over=self.tallest(scene) + self.field.size / 2 + CLEARANCE, speed=self.speed * 0.8)
         await self.jaws(AJAR)
         await self.go(down.at(z=down.z + 60))
@@ -135,21 +141,25 @@ class Robot:
         return any(b.name != block.name and apart(b, block) < 3 * self.field.size for b in scene.values())
 
     def grip(self, block: Block, scene: Scene) -> Tip:
-        """Fingertips around the block, jaws square to it, turned whichever way has more room."""
-        near = Tip(block.x, block.y, block.z, square_yaw(block.yaw))
-        turned = near.at(yaw=wrap(near.yaw + 90, 180))
+        """Fingertips around the block, jaws square to it."""
+        return Tip(block.x, block.y, block.z, self.jaw_yaw(block, scene))
 
-        def room(tip: Tip) -> float:
-            jaw = np.array([-np.sin(np.radians(tip.yaw)), np.cos(np.radians(tip.yaw))])
-            gaps = [0.0]
+    def jaw_yaw(self, block: Block, scene: Scene, near: float = 0.0) -> float:
+        """Of the two ways to hold a block squarely, the one with more room for the jaws, or else the one closer to `near`."""
+
+        def in_the_way(yaw: float) -> float:
+            jaw = np.array([-np.sin(np.radians(yaw)), np.cos(np.radians(yaw))])
+            hits = [0.0]
             for other in scene.values():
                 way = np.array([other.x - block.x, other.y - block.y])
                 far = float(np.hypot(*way))
-                if other.name != block.name and 1.0 < far < 3 * self.field.size:
-                    gaps.append(abs(float(way @ jaw)) / far)
-            return max(gaps)
+                if other.name != block.name and 1.0 < far < 3 * self.field.size and other.z > block.z - self.field.size / 2:
+                    hits.append(abs(float(way @ jaw)) / far)
+            return max(hits)
 
-        return min((near, turned), key=lambda tip: (round(room(tip), 1), abs(tip.yaw)))
+        square = square_yaw(block.yaw, near)
+        return min((square, square_yaw(block.yaw + 90, near + 90), square_yaw(block.yaw + 90, near - 90)),
+                   key=lambda yaw: (round(in_the_way(yaw), 1), abs(yaw - near)))
 
     async def holding(self) -> bool:
         return bool((await self.gripper.is_holding_something()).meta["firm_grasp"])

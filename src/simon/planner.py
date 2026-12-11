@@ -15,7 +15,8 @@ from simon.goals import SIDES, Fact, Step, check
 from simon.scene import Field, Scene, above, in_bin
 
 GAP = 90.0  # mm between the middles of neighbours: room for the jaws
-CROWDED = 78.0  # mm; closer than this and the jaws would hit the other block
+CROWDED = 78.0  # mm; closer than this and the jaws might hit the other block
+TOUCHING = 44.0  # mm; closer than this and the blocks themselves would
 
 
 @dataclass(frozen=True)
@@ -79,8 +80,11 @@ def _toward(fact: Fact, step: Step, scene: Scene, field: Field) -> Move:
     if kind in SIDES or kind == "next_to":
         return _beside(kind, name, rest[0], scene, field)
     x, y, *z = rest
+    on_table = not z or field.level(z[0]) == 0
+    placed = [f[1] for f in step if f[0] == "at" and check(f, scene, scene, field)[0]]  # neighbours that are where they should be
     for other in scene.values():
-        if other.name != name and not z and math.hypot(other.x - x, other.y - y) < CROWDED:
+        too_close = TOUCHING if other.name in placed else CROWDED
+        if other.name != name and on_table and math.hypot(other.x - x, other.y - y) < too_close:
             top = (above(other.name, scene, field) or [other.name])[0]
             return _aside(top, step, scene, field, f"it's where {name} should go")
     return Move(name, x, y, z[0] if z else field.z(0), 0.0, f"{name} goes to its mark")

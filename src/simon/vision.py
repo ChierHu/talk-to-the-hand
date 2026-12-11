@@ -63,11 +63,13 @@ def hue_saturation_value(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.nd
     return hue, np.where(high > 0, (high - low) / np.maximum(high, 1e-9), 0.0), high
 
 
-def find_blocks(rgb: np.ndarray, depth: np.ndarray, camera: CameraPose, focal: float, names: list[str], field: Field) -> Scene:
+def find_blocks(
+    rgb: np.ndarray, depth: np.ndarray, camera: CameraPose, focal: float, names: list[str], field: Field, remembered: Scene | None = None,
+) -> Scene:
     """The blocks in the picture. `rgb` and `depth` are the same size, and `focal` is in their pixels.
 
-    A block with something standing on it only shows its sides, so it takes its place
-    on the map from whatever stands on it.
+    A block with something standing on it only shows its sides. It's where it was last
+    seen, if that fits; or else right under whatever stands on it.
     """
     points = deproject(depth, camera, focal)
     hue, saturation, value = hue_saturation_value(rgb)
@@ -90,17 +92,21 @@ def find_blocks(rgb: np.ndarray, depth: np.ndarray, camera: CameraPose, focal: f
             seen[name] = Block(name, x, y, field.snap(float(np.median(face[:, 2])) - field.size / 2), yaw)
         else:
             covered.append((name, float(np.median(spots[:, 0])), float(np.median(spots[:, 1])), top - field.size / 2))
-    return seen | place_covered(covered, seen, field)
+    return seen | place_covered(covered, seen, field, remembered or {})
 
 
-def place_covered(covered: list[tuple[str, float, float, float]], seen: Scene, field: Field) -> Scene:
-    """Put each block whose top can't be seen under the nearest one that is higher up."""
+def place_covered(covered: list[tuple[str, float, float, float]], seen: Scene, field: Field, remembered: Scene) -> Scene:
+    """Work out where each block is whose top can't be seen, from what little shows of it."""
     out: Scene = {}
     for name, x, y, z in covered:
         over = [b for b in seen.values() if b.z > z + field.size / 2 and math.hypot(b.x - x, b.y - y) < 1.5 * field.size]
         if over:
             roof = min(over, key=lambda b: math.hypot(b.x - x, b.y - y))
-            out[name] = Block(name, roof.x, roof.y, field.z(field.level(z)), roof.yaw)
+            was = remembered.get(name)
+            if was and field.level(was.z) == field.level(z) and math.hypot(was.x - x, was.y - y) < 0.75 * field.size:
+                out[name] = was
+            else:
+                out[name] = Block(name, roof.x, roof.y, field.z(field.level(z)), roof.yaw)
     return out
 
 

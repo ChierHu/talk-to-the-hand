@@ -14,12 +14,14 @@ from dataclasses import replace
 from viam.components.generic import Generic
 from viam.logging import getLogger
 
-from simon.errors import GaveUpError, GraspFailedError
+from simon.errors import BlockNotSeenError, GaveUpError, GraspFailedError, UnknownSentenceError
 from simon.gestures import GESTURE_POSES
 from simon.goals import Step, is_gesture, judge, read_goal, worst_move
 from simon.kinematics import Tip, square_yaw, tip_at
 from simon.language import simon_said, understand, wants_nothing
+from simon.moves import read_moves
 from simon.planner import next_move
+from simon.playbook import Playbook
 from simon.robot import OPEN, Robot
 from simon.scene import Block, Field, Scene, off_table
 
@@ -27,8 +29,9 @@ LOGGER = getLogger(__name__)
 
 DEFAULT_ORDER = "Simon says build a traffic light"
 GREMLINS = {
-    "bump": "moves a block just before the robot grabs it; it should notice and still get there",
-    "blind": "knocks the camera 29 mm out of place, as on our real arm; it should fail",
+    "bump": "slides a block away just as the robot reaches for it: it should notice, and still get there",
+    "thief": "takes a block away while the robot is congratulating itself: the referee should notice, and fail it",
+    "blind": "knocks the camera 29 mm out of place, as on our real arm: it should struggle, and may fail",
 }
 BLIND_MM = 29.3  # how far off our real arm's camera calibration turned out to be
 ASIDE = (700.0, -120.0)  # where blocks wait, out of everyone's way, while the table is dealt
@@ -37,8 +40,9 @@ MAX_MISSES = 4
 
 
 class Game:
-    def __init__(self, robot: Robot, world: Generic, field: Field, names: list[str]):
+    def __init__(self, robot: Robot, world: Generic, field: Field, names: list[str], playbook: Playbook | None = None):
         self.robot, self.world, self.field, self.names = robot, world, field, names
+        self.playbook = playbook or Playbook()
         self.diary: list[str] = []  # what the robot has been up to this round
         self.moves = self.misses = 0
         self.seed: int | None = None
@@ -97,23 +101,48 @@ class Game:
 
     # A round
 
-    async def round(self, said: str = DEFAULT_ORDER, goal: list | None = None, gremlin: str | None = None) -> dict:
+    async def round(
+        self, said: str = DEFAULT_ORDER, goal: list | None = None, gremlin: str | None = None, moves: list | None = None,
+    ) -> dict:
+        """Play a round: what was said, plus what a chatbot made of it, if one is playing.
+
+        `moves` are made one by one; then whatever of `goal` isn't true yet is made true.
+        """
         self.diary.clear()
         self.moves = self.misses = 0
         self.gremlin = gremlin
         self.robot.lens_offset = BLIND_MM if gremlin == "blind" else 0.0
         before = await self.truth()
-        if not simon_said(said) or (goal is None and wants_nothing(said)):
+        if not simon_said(said) or (goal is None and moves is None and wants_nothing(said)):
             return await self.hold_still(said, before)
+        planned = read_moves(moves, self.names, self.field) if moves is not None else []
+        steps = read_goal(goal, self.names) if goal is not None else []
         await self.put_down()
         self.note(f"Heard {said!r}")
-        steps = read_goal(goal, self.names) if goal is not None else understand(said, await self.robot.look(), self.field, self.names).steps
+        if not planned and not steps:
+            steps = self.meaning(said, await self.robot.look())
         checks: list[dict] = []
+        for move in planned:
+            await self.make_move(move)
+        if planned:
+            checks.append({"fact": "moves", "ok": True, "why": f"made all {len(planned)} moves"})
         for step in steps:
             checks += await self.perform(step, before)
         now = await self.settled()
         checks += [{"fact": f"{b.name} off the table", "ok": False, "why": f"{b.name} fell off the table"} for b in now.values() if off_table(b, self.field)]
-        return self.verdict(said, checks)
+        result = self.verdict(said, checks)
+        if result["passed"] and goal is not None and not planned:
+            self.playbook.learn(said, goal)
+        return result
+
+    def meaning(self, said: str, scene: Scene) -> list[Step]:
+        """What a sentence asks for, as the robot understands it or else as a chatbot once explained it."""
+        try:
+            return understand(said, scene, self.field, self.names).steps
+        except UnknownSentenceError:
+            if said not in self.playbook:
+                raise
+            return read_goal(self.playbook.goal_for(said), self.names)
 
     async def hold_still(self, said: str, before: Scene) -> dict:
         """Simon didn't say, or said not to move."""
@@ -132,6 +161,10 @@ class Game:
         if is_gesture(step):
             return await self.gesture(step)
         await self.make_true(step, before)
+        if self.gremlin == "thief":
+            self.gremlin = None
+            loot = (await self.truth())[step[-1][1]]
+            await self.put(replace(loot, x=ASIDE[0], y=ASIDE[1], z=self.field.z(0)))
         for fact in step:
             if fact[0] == "held":
                 scene = await self.robot.look()
@@ -140,6 +173,44 @@ class Game:
                 self.moves += 1
         now = await self.settled()
         return judge(step, now, before, self.field, await self.in_hand(now))
+
+    async def make_move(self, move: list) -> None:
+        """Do as a chatbot says."""
+        kind, *rest = move
+        if is_gesture([move]):
+            await self.gesture([move])
+            return
+        self.note(" ".join(f"{part:.0f}" if isinstance(part, float) else part for part in move))
+        robot, field = self.robot, self.field
+        if kind == "pick":
+            scene = await robot.look()
+            if rest[0] not in scene:
+                raise BlockNotSeenError(f"I can't see the {rest[0]} block")
+            self.came_from = scene[rest[0]]
+            await robot.pick(self.came_from, scene)
+            self.moves += 1
+        elif kind == "put":
+            x, y, z, yaw = self.where(rest)
+            carried, self.came_from = self.came_from, None
+            await robot.place(x, y, z, yaw, without(carried.name, robot.memory) if carried else robot.memory)
+            if carried:
+                robot.memory[carried.name] = Block(carried.name, x, y, z, yaw)
+        elif kind == "reach":
+            await robot.reach(Tip(*rest))
+        else:
+            await robot.jaws(rest[0])
+
+    def where(self, spot: list) -> tuple[float, float, float, float]:
+        """The x, y, z and yaw a block ends up at when it's put there."""
+        if spot == ["bin"]:
+            return self.field.bin.x, self.field.bin.y, self.field.top + self.field.bin.height + self.field.size, 0.0
+        if isinstance(spot[0], str):
+            if spot[0] not in self.robot.memory:
+                raise BlockNotSeenError(f"I can't see the {spot[0]} block")
+            under = self.robot.memory[spot[0]]
+            return under.x, under.y, under.z + self.field.size, under.yaw
+        x, y, z, yaw = [*spot, *[self.field.z(0), 0.0][len(spot) - 2:]]
+        return x, y, z, yaw
 
     async def make_true(self, step: Step, before: Scene) -> None:
         """Look, make the one move that helps most, look again; until it looks right."""
@@ -154,7 +225,7 @@ class Game:
                     self.gremlin = None
                     await self.bump(move.block)
                 await self.robot.pick(scene[move.block], scene)
-                await self.robot.place(move.x, move.y, move.z, move.yaw, scene)
+                await self.robot.place(move.x, move.y, move.z, move.yaw, without(move.block, scene))
                 self.robot.memory[move.block] = Block(move.block, move.x, move.y, move.z, move.yaw)
                 self.moves += 1
             except GraspFailedError as miss:
@@ -220,6 +291,10 @@ class Game:
             "checks": checks,
             "diary": list(self.diary),
         }
+
+
+def without(name: str, scene: Scene) -> Scene:
+    return {n: block for n, block in scene.items() if n != name}
 
 
 def scatter(seed: int, names: list[str], field: Field, gap: float = 95.0) -> Scene:

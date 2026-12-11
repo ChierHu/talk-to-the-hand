@@ -77,5 +77,5 @@ def test_simon(sentence, said):
 
 
 def test_says_so_when_it_does_not_understand():
-    with pytest.raises(UnknownSentenceError, match="chatbot"):
+    with pytest.raises(UnknownSentenceError, match="Chatbots"):
         understand("Simon says write me a poem", SCENE, FIELD, NAMES)

@@ -9,7 +9,9 @@
 """
 
 import asyncio
+import os
 import time
+from pathlib import Path
 from typing import ClassVar, Mapping, Optional, Sequence, Tuple
 
 from typing_extensions import Self
@@ -30,6 +32,7 @@ from viam.utils import ValueTypes, struct_to_dict
 from simon.errors import BusyError, SimonError
 from simon.game import DEFAULT_ORDER, GREMLINS, Game
 from simon.manual import manual
+from simon.playbook import Playbook
 from simon.robot import Robot
 from simon.scene import Field
 
@@ -41,7 +44,6 @@ BLOCKS = ["red", "yellow", "green", "blue"]
 
 
 class SimJamTest(Generic, EasyResource):
-    # The middle part is your module's name. scripts/rename.py sets it here, in meta.json and in the machine configs.
     MODEL: ClassVar[Model] = Model(ModelFamily("hackathons", "simon-says"), "simjam-test")
 
     game: Game
@@ -67,7 +69,8 @@ class SimJamTest(Generic, EasyResource):
         motion = dependencies[Motion.get_resource_name("builtin")]
         blocks = [str(name) for name in attrs.get("blocks", BLOCKS)]
         robot = Robot(found["arm"], found["gripper"], found["camera"], motion, Field(), blocks)
-        self.game = Game(robot, found["world"], robot.field, blocks)
+        learned = Path(os.environ["VIAM_MODULE_DATA"]) / "learned.json" if "VIAM_MODULE_DATA" in os.environ else None
+        self.game = Game(robot, found["world"], robot.field, blocks, Playbook(learned))
 
     async def reset(self, seed: Optional[float] = None) -> dict:
         """Put the scene back to its starting state: arm home, blocks scattered."""
@@ -95,7 +98,7 @@ class SimJamTest(Generic, EasyResource):
         start, sim_start = time.monotonic(), await self._sim_time()
         game = self.game
         try:
-            result = await game.round(str(command.get("say", DEFAULT_ORDER)), command.get("goal"), command.get("gremlin"))
+            result = await game.round(str(command.get("say", DEFAULT_ORDER)), command.get("goal"), command.get("gremlin"), command.get("moves"))
         except SimonError as e:
             result = {"passed": False, "summary": f"FAIL: {e}", "metrics": {"moves": game.moves, "misses": game.misses}, "diary": list(game.diary)}
         except Exception as e:
@@ -142,5 +145,5 @@ class SimJamTest(Generic, EasyResource):
         if cmd == "look":
             return await self.look()
         if cmd == "help":
-            return manual(self.game.names, self.game.field, GREMLINS)
+            return manual(self.game.names, self.game.field, GREMLINS, self.game.playbook)
         raise ValueError(f"Unknown command {cmd!r}. Use reset, run, status, look or help.")

@@ -73,23 +73,23 @@ def simon_said(sentence: str) -> bool:
 
 def wants_nothing(sentence: str) -> bool:
     """Is it an order not to move?"""
-    return bool(re.search(_FREEZE, _plain(sentence)))
+    return bool(re.search(_FREEZE, plain(sentence)))
 
 
 def understand(sentence: str, scene: Scene, field: Field, names: list[str]) -> Order:
     """Turn a sentence into steps. `scene` is where the blocks are now, for "swap" and the like."""
-    text = _plain(sentence)
+    text = plain(sentence)
     clauses = [c.strip() for c in re.split(rf"\bthen\b|[.;!?]|\band (?=(?:{_VERBS})\b)", text)]
     steps = [step for c in clauses if c and (step := _clause(c, text, scene, field, names)) is not None]
     if not steps:
         raise UnknownSentenceError(
-            f"I don't know how to do {sentence.strip()!r} on my own. Try \"Simon says stack everything\", "
-            "or ask a chatbot: it can send me a goal (see help)."
+            f"I don't know how to do {sentence.strip()!r} on my own. Try \"Simon says stack everything\". "
+            'Chatbots: send {"command": "help"}, then plan it yourself with `goal` or `moves`.'
         )
     return Order(sentence, simon_said(sentence), steps)
 
 
-def _plain(sentence: str) -> str:
+def plain(sentence: str) -> str:
     """Lower case, magic words gone, Chinese turned into English keywords."""
     text = MAGIC.sub(" ", sentence).lower()
     if re.search(r"[一-鿿]", text):

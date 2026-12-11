@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from simon.scene import Block, Field, fill_in
-from simon.vision import CameraPose, deproject, depth_from_viam, find_blocks, fit_square
+from simon.vision import CameraPose, deproject, depth_from_viam, find_blocks, fit_square, place_covered
 
 FIELD = Field()
 COLOURS = {"red": (200, 30, 30), "yellow": (240, 200, 30), "green": (20, 150, 60), "blue": (30, 80, 210)}
@@ -82,3 +82,10 @@ def test_works_out_what_is_hidden_under_a_tower():
 def test_makes_nothing_up_when_every_block_stands_on_one_it_can_see():
     seen = {"red": Block("red", 450, 0, FIELD.z(1)), "green": Block("green", 452, 0, FIELD.z(0))}
     assert fill_in(seen, {}, ["red", "green", "blue"], FIELD) == seen
+
+
+def test_a_block_holding_up_the_end_of_a_bridge_stays_where_it_is():
+    pillar, span = Block("red", 450, -45, FIELD.z(0)), Block("green", 450, -20, FIELD.z(1))
+    covered = [("red", 450.0, -56.0, FIELD.z(0))]  # only its outer half shows
+    assert place_covered(covered, {"green": span}, FIELD, {"red": pillar}) == {"red": pillar}
+    assert place_covered(covered, {"green": span}, FIELD, {})["red"].y == span.y  # never seen before: the best guess

@@ -90,3 +90,9 @@ def test_the_referee_says_no():
         assert not judge([fact], now, now, FIELD)[0]["ok"], fact
     for fact in (["behind", "red", "blue"], ["next_to", "red", "blue"], ["still", "red"], ["on", "red", "table"]):
         assert judge([fact], now, now, FIELD)[0]["ok"], fact
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_builds_things_whose_blocks_stand_close_together(seed):
+    bridge = [["at", "red", 450, -45], ["at", "blue", 450, 5], ["at", "green", 450, -20, 48]]
+    play(read_goal(bridge, NAMES)[0], layout(seed))
