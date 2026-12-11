@@ -73,6 +73,18 @@ _GESTURES = [
 _FREEZE = r"\b(freeze|don'?t move|do not move|(stand|hold|stay|be|keep) still|do nothing|stop(?! ?light))\b"
 _COUNTS = {"two": 2, "three": 3, "four": 4, "2": 2, "3": 3, "4": 4}
 
+# What microphones hear, and what was said.
+_THINGS = r"(?:(?:up|all|the|these|those|of|my|two|three|four|red|yellow|green|blue) )*"
+_MISHEARD = [
+    (rf"\b(?:start|stuck|stock|stalk|stark|stag|sack|snack|slack|stacked|stick|step)\b(?= {_THINGS}(?:blocks?|blogs|box|blacks?|blokes|bricks|cubes)\b)", "stack"),
+    (rf"(?<=stack )({_THINGS})(?:blogs|box|blacks?|block|blokes)\b", r"\1blocks"),
+    (r"\bread(?= (?:block|one|cube)\b)", "red"),
+    (r"\bblew(?= (?:block|one|cube)\b)", "blue"),
+    (r"\b(in|into) the (?:biscuit|gasket|bracket|casket|passkey)\b", r"\1 the basket"),
+    (r"\b(in|into) the (?:been|bean|ben|pin|ban|being)\b", r"\1 the bin"),
+    (r"\b(?:tidy|tiny|tidi|titi|tie the|tight) (?:up|app)\b", "tidy up"),
+]
+
 
 @dataclass(frozen=True)
 class Order:
@@ -112,6 +124,8 @@ def plain(sentence: str) -> str:
         for pattern, words in _CHINESE + _CHINESE_PLACES:
             text = re.sub(pattern, words, text)
     text = re.sub(r"[,，]", " and ", text).translate(str.maketrans("。；！？：’", ".;!? '"))
+    for heard, said in _MISHEARD:
+        text = re.sub(heard, said, text)
     text = re.sub(r"\b(after that|afterwards|next and)\b", " then ", text)
     text = re.sub(r"\b(?:pick up|pick|grab|take|get|lift) (.+?) and (?:then )?(put|place|drop|throw|move|set) (?:it|them) ", r"\2 \1 ", text)
     return re.sub(r"\s+", " ", text).strip()

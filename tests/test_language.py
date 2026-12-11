@@ -1,7 +1,7 @@
 import pytest
 
 from hand.errors import UnknownSentenceError
-from hand.language import said_please, understand
+from hand.language import plain, said_please, understand
 from hand.scene import Thing, Field
 
 NAMES = ["red", "yellow", "green", "blue"]
@@ -112,6 +112,19 @@ FRUIT_IN = [["in", "orange", "basket"], ["in", "plum", "basket"]]
 ])
 def test_a_table_full_of_things(sentence, steps):
     assert understand(sentence, TABLE, FIELD, ALL).steps == steps
+
+
+@pytest.mark.parametrize(("heard", "said"), [
+    ("Please start the blocks", "stack the blocks"),
+    ("please stuck all the blogs", "stack all the blocks"),
+    ("please stack the box", "stack the blocks"),
+    ("put the fruit in the biscuit", "put the fruit in the basket"),
+    ("put the read block in the been", "put the red block in the bin"),
+    ("tidy app", "tidy up"),
+])
+def test_microphones_mishear(heard, said):
+    assert plain(heard) == said
+    assert understand(heard, TABLE, FIELD, ALL).steps == understand(said, TABLE, FIELD, ALL).steps
 
 
 def test_says_so_when_it_does_not_understand():

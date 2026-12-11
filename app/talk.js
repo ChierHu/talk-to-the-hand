@@ -162,7 +162,7 @@ function verdict(answer, { passed, polite, why, summary, metrics }) {
     return speak("Talk to the hand.");
   }
   answer.classList.add(passed ? "pass" : "fail");
-  write(answer, passed ? `✓ Pass, in ${Math.round(metrics.run_time_s)} seconds` : "✗ Fail", capital(why ?? summary.replace(/^FAIL: /, "")));
+  write(answer, passed ? `✓ Pass, in ${Math.round(metrics.run_time_s)} seconds` : "✗ Fail", capital((why ?? summary.replace(/^FAIL: /, "")).replace(/ Chatbots: .*/, "")));
   speak(passed ? "There you go." : "Oops.");
 }
 
@@ -176,12 +176,20 @@ async function newTable() {
 
 // Listening
 
+const WORDS = /\b(please|stack|put|pick|make|tidy|swap|line|point|wave|bow|blocks?|red|yellow|green|blue|orange|plum|donut|soda|fruit|basket|bin|rainbow|pyramid|smiley|tower)\b|请|叠|放|积木|水果|篮子|桶|彩虹/gi;
+
+/** Of the things the microphone may have heard, the one that sounds most like a job for the robot. */
+function likeliest(guesses) {
+  const score = (text) => (text.match(WORDS) ?? []).length;
+  return [...guesses].map(({ transcript }) => transcript).reduce((best, next) => (score(next) > score(best) ? next : best));
+}
+
 function listen() {
   const Ear = window.SpeechRecognition ?? window.webkitSpeechRecognition;
   if (!Ear) return void ($("mic").hidden = true);
-  const ear = Object.assign(new Ear(), { interimResults: true });
+  const ear = Object.assign(new Ear(), { interimResults: true, maxAlternatives: 5 });
   ear.onstart = () => document.body.classList.add("listening");
-  ear.onresult = ({ results }) => ($("say").value = [...results].map(([best]) => best.transcript).join(""));
+  ear.onresult = ({ results }) => ($("say").value = [...results].map(likeliest).join(""));
   ear.onerror = ({ error }) => error === "no-speech" || error === "aborted" || bubble("fail", "I can't hear you", error);
   ear.onend = () => {
     document.body.classList.remove("listening");
