@@ -94,6 +94,14 @@ PASS: made all 2 moves; salt is in the basket          (6.6 s, on Viam's cloud s
 
 The web page does the same with **GPT-6.2 Astra** (or Claude Fable 5.2, from the 🧠 menu) through your own [OpenRouter](https://openrouter.ai) key, which stays in your browser. If a try fails, the model gets the referee's reason and tries another way. The AI assistant in the Viam app needs no key at all (see [Plug in your AI](#plug-in-your-ai)).
 
+### Known limits
+
+- **It can bump tall things it was never taught.** The arm rises over everything it knows, but not yet over a stranger that stands taller, such as the water bottle. Fix: count every object the depth camera finds.
+- **It can't take a thing back out of the basket or the bin** yet: it looks for it on the table.
+- **Dropping an egg into the mug** doesn't work yet: the egg bounces off the rim.
+- **Only the table.** The arm stands on it, and can't reach under it or into a cupboard. A rail or a mobile base would.
+- **The web page has no AI of its own** without an OpenRouter key: plain jobs it does itself, the rest it hands to Astra in the Viam app.
+
 ### Next
 
 **Say a thing into being.** "Make me a rubber duck, then put it in the basket": a 3D model (Claude Fable, say) builds the duck, the simulator drops it on the table, and GPT Astra, which has never seen it, picks it up. Every game a new object, so nothing can be learned by heart. The simulator needs one more command for that: add a prop while running.
