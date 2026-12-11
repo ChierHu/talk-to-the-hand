@@ -303,6 +303,14 @@
       "attributes": {"world": "sim-world", "width": 1280, "height": 720, "fov_deg": 36}
     },
     {
+      "name": "cam",
+      "api": "rdk:component:camera",
+      "model": "viam-labs:mujoco-sim:camera",
+      "frame": {"parent": "crane"},
+      "attributes": {"world": "sim-world", "width": 960, "height": 540, "fov_deg": 36},
+      "notes": "The same view as overview-cam, under the name the Sim Jam's Overseer looks for."
+    },
+    {
       "name": "robot-eye",
       "api": "rdk:component:camera",
       "model": "hackathons:talk-to-the-hand:robot-eye",
