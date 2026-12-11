@@ -210,9 +210,13 @@ window.addEventListener("unhandledrejection", ({ reason }) => console.error(reas
 if (navigator.language.startsWith("zh")) $("tongue").value = "zh-CN";
 for (const idea of IDEAS) {
   const chip = Object.assign(document.createElement("button"), { className: "glass", textContent: idea.label ?? idea.say });
-  chip.onclick = () => order(idea);
+  chip.onclick = () => {
+    $("ideas").hidden = true;
+    order(idea);
+  };
   $("ideas").append(chip);
 }
+$("hints").onclick = () => ($("ideas").hidden = !$("ideas").hidden);
 document.forms[0].onsubmit = (event) => {
   event.preventDefault();
   const say = $("say").value.trim();

@@ -115,6 +115,13 @@ class Game:
         await self.settled()
         return self.seed
 
+    async def ready(self) -> bool:
+        """Lay the table again if anything is missing from it, as when the simulator has restarted. Was it?"""
+        missing = any(off_table(thing, self.field) for thing in (await self.truth()).values())
+        if missing:
+            await self.deal()
+        return missing
+
     # A round
 
     async def round(
@@ -124,6 +131,7 @@ class Game:
 
         `moves` are made one by one; then whatever of `goal` isn't true yet is made true.
         """
+        await self.ready()
         self.diary.clear()
         self.plan = None
         self.moves = self.misses = 0

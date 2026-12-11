@@ -3,10 +3,11 @@
 import asyncio
 import json
 import math
+from dataclasses import replace
 from pathlib import Path
 
 from hand.game import Game
-from hand.scene import Field
+from hand.scene import Field, off_table
 
 CONFIG = json.loads((Path(__file__).parent.parent / "machine-configs" / "mujoco.json").read_text())
 FIELD = Field()
@@ -28,6 +29,8 @@ class World:
             self.clashes += [f"{name} inside {other}" for other, (x, y, _) in self.at.items()
                              if other != name and math.hypot(x - spot[0], y - spot[1]) < FIELD.size / 1000 * math.sqrt(2)]
             self.at[name] = spot
+        elif command["command"] == "get_prop_pose":
+            return {"pose": {"position": self.at[command["prop"]], "orientation_wxyz": [1, 0, 0, 0]}}
         return {}
 
 
@@ -49,3 +52,18 @@ def test_laying_the_table_never_puts_one_thing_inside_another():
 
     clashes = {seed: found for seed in range(1000) if (found := asyncio.run(deal(seed)))}
     assert not clashes
+
+
+def test_a_bare_table_is_laid_again():
+    """Restarting the simulator can drop everything through the table."""
+    async def restart():
+        game = Game(Robot(), World(), FIELD)
+        game.settled = lambda: asyncio.sleep(0)
+        await game.deal(1)
+        laid = await game.truth()
+        assert not await game.ready()  # all's well: leave it alone
+        assert await game.truth() == laid
+        await game.put(replace(laid["red"], z=-500.0))
+        assert await game.ready()
+        assert not any(off_table(t, FIELD) for t in (await game.truth()).values())
+    asyncio.run(restart())

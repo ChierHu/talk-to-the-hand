@@ -64,7 +64,9 @@ h1 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin-right: au
 @keyframes palm { 0% { opacity: 0; transform: scale(.2) rotate(-25deg); } 18%, 78% { opacity: 1; transform: scale(1); } 34% { opacity: 1; transform: rotate(9deg); } 50% { opacity: 1; transform: rotate(-9deg); } 64% { opacity: 1; transform: rotate(5deg); } 100% { opacity: 0; transform: scale(1.25); } }
 
 footer { position: fixed; inset: auto 0 max(22px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 14px; z-index: 3; }
-#ideas { display: flex; gap: 10px; max-width: 100%; overflow-x: auto; padding: 8px 24px; scrollbar-width: none; }
+#ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: min(760px, 100%); padding: 8px 24px; }
+#ideas[hidden] { display: none; }
+#hints { font-size: 20px; }
 #ideas button { flex: none; padding: 9px 17px; font-size: 15px; font-weight: 500; transition: transform .15s; }
 #ideas button:hover { transform: translateY(-2px); }
 form { display: flex; align-items: center; gap: 8px; width: min(700px, calc(100vw - 32px)); padding: 8px; }
@@ -92,10 +94,11 @@ form svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-w
 <main id="chat" aria-live="polite"></main>
 <div id="palm" aria-hidden="true">🤚</div>
 <footer>
-  <div id="ideas"></div>
+  <div id="ideas" hidden></div>
   <form class="glass">
     <button id="mic" type="button" title="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
-    <input id="say" placeholder="Tell it what to do" autocomplete="off" enterkeyhint="send">
+    <input id="say" placeholder="Please stack the blocks" autocomplete="off" enterkeyhint="send">
+    <button id="hints" type="button" title="Things to say">💡</button>
     <button id="send" title="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   </form>
 </footer>

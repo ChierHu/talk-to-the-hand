@@ -161,6 +161,8 @@ class SimJamTest(Generic, EasyResource):
         """The last look through the wrist camera, with everything the robot made out marked on it."""
         robot = self.game.robot
         if robot.sight is None:
+            if self.task is None or self.task.done():
+                await self.game.ready()
             await robot.see()
         return {"picture": base64.b64encode(mark(robot.sight, self.game.field, self.game.plan)).decode()}
 
