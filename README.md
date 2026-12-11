@@ -2,12 +2,12 @@
 
 # 🤚 Talk to the Hand
 
-### A robot-use agent for Viam. GPT Astra, Claude, or any coding agent drives the arm.<br>No training, no tasks, no VLA. And it won't move unless you say *please*.
+### A robot-use agent for Viam. GPT Astra, Claude, or any coding agent drives the arm.<br>No training, no tasks, no VLA.
 
 Talk to it, type to it, or let Claude Code, Codex or Cursor work it like a codebase.<br>
 Whatever is on the table, the model works out what to do; physics says whether it worked.
 
-<img src="docs/demo.gif" width="800" alt="Told 'Stack the blocks!', the robot arm doesn't move: nobody said please. Told 'Please stack the blocks', it does.">
+<img src="docs/demo.gif" width="800" alt="The robot arm stacks blocks, puts fruit in a basket and a donut on a soda, each checked by physics.">
 
 **[▶ Video: 47 seconds](https://github.com/ChierHu/talk-to-the-hand/blob/main/docs/demo.mp4)** (speeded up three times where it says 3×)
 
@@ -49,7 +49,7 @@ You need a free [Viam](https://app.viam.com) account, and five minutes.
    - *On your computer* (a Mac with Apple silicon, or Linux on x86-64): click **Install →** and follow the steps.
 4. **Say something.** Open **[talk-to-the-hand_hackathons.viamapplications.com](https://talk-to-the-hand_hackathons.viamapplications.com)**, log in with Viam, pick your machine, and talk, type, or click a suggestion. Drag the picture to look around.
 
-   Or, on the machine's **CONTROL** tab, find **simjam-test**, open **DO COMMAND**, and send `{"command": "run"}`. That's short for `Please build a traffic light`. To watch, open **overview-cam** on the same tab.
+   Or, on the machine's **CONTROL** tab, find **simjam-test**, open **DO COMMAND**, and send `{"command": "run"}`. That's short for `Build a traffic light`. To watch, open **overview-cam** on the same tab.
 
 The first start downloads about 200 MB. The robot is ready when simjam-test says **READY**.
 
@@ -76,18 +76,17 @@ The web page does the same with **GPT-6.2 Astra** (or Claude Fable 5.2, from the
 
 | Say this | And it… |
 | :-- | :-- |
-| Stack the blocks! | doesn't move. What's the magic word? |
-| Please stack the blocks | does |
-| Please put the fruit in the basket, throw away the trash, then stack the blocks | does all three, in that order |
-| Please put the donut on the soda | does that, first moving anything that's in the way |
-| Please swap the orange and the plum | swaps them |
-| Please put the soda to the left of the red block | makes room there, if there isn't any |
-| Please line up blue, red and green | puts them in a row, left to right |
-| Please make a rainbow | puts everything in an arch, in the order of the rainbow. It also does a smiley face, a circle, a pyramid and a V |
-| Please solve the Tower of Hanoi | takes seven moves, as it should |
-| Please tidy up | puts everything where it belongs |
-| Please hand me the donut | brings it to your side of the table |
-| Please wave, then take a bow | does both. It also nods, shakes its head and dances |
+| Stack the blocks | does |
+| Put the fruit in the basket, throw away the trash, then stack the blocks | does all three, in that order |
+| Put the donut on the soda | does that, first moving anything that's in the way |
+| Swap the orange and the plum | swaps them |
+| Put the soda to the left of the red block | makes room there, if there isn't any |
+| Line up blue, red and green | puts them in a row, left to right |
+| Make a rainbow | puts everything in an arch, in the order of the rainbow. It also does a smiley face, a circle, a pyramid and a V |
+| Solve the Tower of Hanoi | takes seven moves, as it should |
+| Tidy up | puts everything where it belongs |
+| Hand me the donut | brings it to your side of the table |
+| Wave, then take a bow | does both. It also nods, shakes its head and dances |
 | 请把水果放进篮子 | speaks some Chinese, too |
 
 ### The jobs other robot agents get tested on
@@ -96,22 +95,22 @@ Robot-use agents such as HexaShell, RoboHarness, PyRUA, OpenRUA and Hebbian's RU
 
 | The task | Say this |
 | :-- | :-- |
-| stack blocks, stack blocks by language | Please stack the blocks · Please build a tower with red on top |
-| unstack blocks | Please unstack the blocks |
-| align blocks | Please line up the blocks |
-| sort by size, sort by instruction | Please sort the blocks by size · Please tidy up |
-| pick and place (LIBERO object, banana in bowl) | Please pick up the soda and place it in the basket · Please put the fruit in the basket |
-| place A to the left of B | Please put the soda to the left of the red block |
-| hand over | Please hand me the green block |
-| press a button | Please press the red block |
-| push | Please push the blue block to the left |
-| pour things out of a bowl | Please pour the basket into the bin · Please empty the basket |
-| wave hello | Please wave |
-| Tower of Hanoi | Please solve the Tower of Hanoi |
+| stack blocks, stack blocks by language | Stack the blocks · Build a tower with red on top |
+| unstack blocks | Unstack the blocks |
+| align blocks | Line up the blocks |
+| sort by size, sort by instruction | Sort the blocks by size · Tidy up |
+| pick and place (LIBERO object, banana in bowl) | Pick up the soda and place it in the basket · Put the fruit in the basket |
+| place A to the left of B | Put the soda to the left of the red block |
+| hand over | Hand me the green block |
+| press a button | Press the red block |
+| push | Push the blue block to the left |
+| pour things out of a bowl | Pour the basket into the bin · Empty the basket |
+| wave hello | Wave |
+| Tower of Hanoi | Solve the Tower of Hanoi |
 
 Not yet: anything with a door, a drawer, a liquid or a cloth. There are none on the table.
 
-These go in the web page, or in a command: `{"command": "run", "say": "Please make a rainbow"}`.
+These go in the web page, or in a command: `{"command": "run", "say": "Make a rainbow"}`.
 
 ## How it sees
 
@@ -131,7 +130,7 @@ Anything that can call a Viam machine can play. It only has to pass on what you 
 
 **In the Viam app, there's nothing to set up.** Click **AI assistant** in the bottom right corner of your machine's page, choose **Astra** or **Fable 5.2** at the top, and start with:
 
-> Read simjam-test's notes, then: please stack the blocks
+> Read simjam-test's notes, then: stack the blocks
 
 **In ChatGPT, Claude, Claude Code, Cursor or Codex,** add Viam's MCP server, `https://app.viam.com/mcp`, sign in, and start with:
 
@@ -144,14 +143,14 @@ Anything that can call a Viam machine can play. It only has to pass on what you 
 It can say where things should end up. The robot works out the moves, and physics checks every fact:
 
 ```json
-{"command": "run", "say": "Please set the table for a robot's birthday",
+{"command": "run", "say": "Set the table for a robot's birthday",
  "goal": [["on", "donut", "blue"], ["left_of", "orange", "blue"], ["right_of", "plum", "blue"]]}
 ```
 
 Or it can take over the arm:
 
 ```json
-{"command": "run", "say": "Please knock it all down",
+{"command": "run", "say": "Knock it all down",
  "moves": [["jaws", 0], ["reach", 320, 15, 90], ["reach", 520, 15, 90]]}
 ```
 
