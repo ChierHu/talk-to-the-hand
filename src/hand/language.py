@@ -7,6 +7,7 @@ thinking: it can send `run` a goal of its own (see hand.goals).
 from __future__ import annotations
 
 import re
+from difflib import get_close_matches
 from dataclasses import dataclass
 
 from hand.errors import UnknownSentenceError
@@ -78,12 +79,22 @@ _THINGS = r"(?:(?:up|all|the|these|those|of|my|two|three|four|red|yellow|green|b
 _MISHEARD = [
     (rf"\b(?:start|stuck|stock|stalk|stark|stag|sack|snack|slack|stacked|stick|step)\b(?= {_THINGS}(?:blocks?|blogs|box|blacks?|blokes|bricks|cubes)\b)", "stack"),
     (rf"(?<=stack )({_THINGS})(?:blogs|box|blacks?|block|blokes)\b", r"\1blocks"),
+    (r"\b(?:dough not|do not|don't|donor)(?= (?:on|in|into|onto|next|to|behind)\b)|(?<=the )(?:dough not|do not|don't|donor)\b", "donut"),
     (r"\bread(?= (?:block|one|cube)\b)", "red"),
+    (r"(?<=the )(?:soder|solder|sofa|sodar|saudi)\b", "soda"),
     (r"\bblew(?= (?:block|one|cube)\b)", "blue"),
     (r"\b(in|into) the (?:biscuit|gasket|bracket|casket|passkey)\b", r"\1 the basket"),
     (r"\b(in|into) the (?:been|bean|ben|pin|ban|being)\b", r"\1 the bin"),
     (r"\b(?:tidy|tiny|tidi|titi|tie the|tight) (?:up|app)\b", "tidy up"),
 ]
+
+# Words worth guessing at. The common little words are here so that they're left alone.
+_VOCABULARY = (
+    "stack build make put place move point pick line swap tidy clean throw take dance wave nod bow shake freeze "
+    "blocks block red yellow green blue orange plum donut soda fruit basket bin table food trash everything rainbow pyramid "
+    "smiley face circle tower traffic light left right behind front between tallest shortest apart up the on in of to and then a "
+    "time what order tell write me is it joke"
+).split()
 
 
 @dataclass(frozen=True)
@@ -106,15 +117,23 @@ def wants_nothing(sentence: str) -> bool:
 
 def understand(sentence: str, scene: Scene, field: Field, names: list[str]) -> Order:
     """Turn a sentence into steps. `scene` is where the blocks are now, for "swap" and the like."""
-    text = plain(sentence)
-    clauses = [c.strip() for c in re.split(rf"\bthen\b|[.;!?]|\band (?=(?:{_VERBS})\b)", text)]
-    steps = [step for c in clauses if c for step in _steps(c, text, scene, field, names)]
+    steps = _read(plain(sentence), scene, field, names) or _read(_guess(plain(sentence)), scene, field, names)
     if not steps:
         raise UnknownSentenceError(
             f"I don't know how to do {sentence.strip()!r} on my own. Try \"Please stack the blocks\". "
             'Chatbots: send {"command": "help"}, then plan it yourself with `goal` or `moves`.'
         )
     return Order(sentence, said_please(sentence), steps)
+
+
+def _guess(text: str) -> str:
+    """The same, with every strange word swapped for the nearest one we know."""
+    return re.sub(r"[a-z]{4,}", lambda word: next(iter(get_close_matches(word[0], _VOCABULARY, n=1, cutoff=0.72)), word[0]), text)
+
+
+def _read(text: str, scene: Scene, field: Field, names: list[str]) -> list[Step]:
+    clauses = [c.strip() for c in re.split(rf"\bthen\b|[.;!?]|\band (?=(?:{_VERBS})\b)", text)]
+    return [step for c in clauses if c for step in _steps(c, text, scene, field, names)]
 
 
 def plain(sentence: str) -> str:

@@ -127,6 +127,25 @@ def test_microphones_mishear(heard, said):
     assert understand(heard, TABLE, FIELD, ALL).steps == understand(said, TABLE, FIELD, ALL).steps
 
 
+@pytest.mark.parametrize(("heard", "said"), [
+    ("Please stak the bloks", "stack the blocks"),
+    ("please make a rainboat", "make a rainbow"),
+    ("please build a pyramids", "build a pyramid"),
+    ("please make a smily faze", "make a smiley face"),
+    ("please tidey upp", "tidy up"),
+    ("please danse", "dance"),
+    ("please put the dough not on the soder", "put the donut on the soda"),
+])
+def test_a_near_miss_is_good_enough(heard, said):
+    assert understand(heard, TABLE, FIELD, ALL).steps == understand(said, TABLE, FIELD, ALL).steps
+
+
+@pytest.mark.parametrize("sentence", ["Please write me a poem", "what time is it", "please tell me a joke", "please order a pizza"])
+def test_nonsense_is_still_nonsense(sentence):
+    with pytest.raises(UnknownSentenceError):
+        understand(sentence, TABLE, FIELD, ALL)
+
+
 def test_says_so_when_it_does_not_understand():
     with pytest.raises(UnknownSentenceError, match="Chatbots"):
         understand("Please write me a poem", SCENE, FIELD, NAMES)
