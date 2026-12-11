@@ -38,6 +38,7 @@ It reads the robot's manual, looks at the table, plans the moves, and the physic
 | The page, no AI at all | "Oh could you find the eggs and put the eggs in the bin" | ✅ PASS, never taught what an egg is: found by size |
 | The page, no AI at all | "Could you throw the water bottle in the bin" | ✅ PASS |
 | The page, no AI at all | "Put the donut on the soda" | ✅ PASS, 1.4 mm off centre |
+| The page, no AI at all | "Could you put the orange into the black box" | ✅ PASS in 12 s: the black box is the bin |
 | Astra, in the Viam app | "pick up the egg and put it in the bin" | ✅ PASS, with no hints |
 | Astra, in the Viam app | "put the cup in the bin" | ✅ PASS |
 | Claude Code, through [`agent/hand.py`](agent/hand.py) | "put the salt in the basket" | ✅ PASS in 6.6 s |
@@ -99,6 +100,7 @@ The web page does the same with **GPT-6.2 Astra** (or Claude Fable 5.2, from the
 - **It can bump tall things it was never taught.** The arm rises over everything it knows, but not yet over a stranger that stands taller, such as the water bottle. Fix: count every object the depth camera finds.
 - **It can't take a thing back out of the basket or the bin** yet: it looks for it on the table.
 - **Dropping an egg into the mug** doesn't work yet: the egg bounces off the rim.
+- **It can't turn things over** ("flip the can"): it only grips from above.
 - **Only the table.** The arm stands on it, and can't reach under it or into a cupboard. A rail or a mobile base would.
 - **The web page has no AI of its own** without an OpenRouter key: plain jobs it does itself, the rest it hands to Astra in the Viam app.
 
