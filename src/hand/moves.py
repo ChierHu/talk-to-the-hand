@@ -1,8 +1,8 @@
 """Moves a chatbot can make for itself, when "what should be where" isn't enough to say what it wants.
 
     ["pick", "red"]               take hold of the red block and lift it
-    ["put", "blue"]               put it down on the blue block; "bin" works too
-    ["put", 450, -100]            ... or on the table at x, y; add z for the block's middle, and yaw to turn it
+    ["put", "blue"]               put it down on the blue block; "bin" and "basket" work too
+    ["put", 450, -100]            ... or on the table at x, y; add z for its middle, and yaw to turn it
     ["reach", 450, -100, 60]      take the fingertips to x, y, z; add yaw to turn the hand. At the same height
                                   they go straight there, which is how to push things and knock them down
     ["jaws", 30]                  open the jaws that far, in percent
@@ -11,9 +11,9 @@
 
 from __future__ import annotations
 
-from simon.errors import BadGoalError
-from simon.goals import GESTURES, read_fact
-from simon.scene import Field
+from hand.errors import BadGoalError
+from hand.goals import GESTURES, read_fact
+from hand.scene import Field
 
 MOVES = ("pick", "put", "reach", "jaws")
 
@@ -34,8 +34,8 @@ def read_move(raw: list, names: list[str], field: Field) -> list:
     if kind not in MOVES:
         raise BadGoalError(f"I can't {kind!r}; I can {', '.join([*MOVES, *GESTURES])}")
     if kind == "pick" or (kind == "put" and rest and isinstance(rest[0], str)):
-        if len(rest) != 1 or rest[0] not in (names if kind == "pick" else [*names, "bin"]):
-            raise BadGoalError(f"{raw!r}: there is no such block; there are {', '.join(names)}")
+        if len(rest) != 1 or rest[0] not in (names if kind == "pick" else [*names, *field.boxes]):
+            raise BadGoalError(f"{raw!r}: there is no such thing; there are {', '.join(names)}")
         return list(raw)
     least, most = {"put": (2, 4), "reach": (3, 4), "jaws": (1, 1)}[kind]
     if not least <= len(rest) <= most or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in rest):

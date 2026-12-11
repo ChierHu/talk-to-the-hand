@@ -5,11 +5,12 @@ import math
 import numpy as np
 import pytest
 
-from simon.scene import Block, Field, fill_in
-from simon.vision import CameraPose, deproject, depth_from_viam, find_blocks, fit_square, place_covered
+from hand.scene import Thing, Field, fill_in
+from hand.vision import CameraPose, deproject, depth_from_viam, find_things, fit_square, place_covered
 
 FIELD = Field()
-COLOURS = {"red": (200, 30, 30), "yellow": (240, 200, 30), "green": (20, 150, 60), "blue": (30, 80, 210)}
+COLOURS = {"red": (200, 30, 30), "yellow": (240, 200, 30), "green": (20, 150, 60), "blue": (30, 80, 210), "donut": (240, 90, 160), "orange": (240, 110, 20)}
+BLOCKS = ["red", "yellow", "green", "blue"]
 FOCAL = 452.0
 # Straight down from 468 mm: image right is world -y, image down is world -x.
 CAMERA = CameraPose(np.array([478.0, 14.0, 468.0]), np.array([[0.0, -1, 0], [-1, 0, 0], [0, 0, -1]]))
@@ -22,7 +23,7 @@ def draw(*blocks):
     rgb = np.full((height, width, 3), 235, np.uint8)
     depth = (FIELD.top - CAMERA.at[2]) / rays[..., 2]
     for block in blocks:
-        a, half = math.radians(block.yaw), FIELD.size / 2
+        a, half = math.radians(block.yaw), np.array([block.width, block.width, block.height]) / 2
         turn = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])
         origin, way = turn @ (CAMERA.at - [block.x, block.y, block.z]), rays @ turn.T
         with np.errstate(divide="ignore", invalid="ignore"):
@@ -35,10 +36,10 @@ def draw(*blocks):
 
 def test_finds_every_block_to_within_two_millimetres():
     blocks = [
-        Block("red", 380, -150, FIELD.z(0), 20), Block("yellow", 450, 10, FIELD.z(0), -30),
-        Block("green", 370, 120, FIELD.z(0)), Block("blue", 530, -90, FIELD.z(0), 40),
+        Thing("red", 380, -150, FIELD.z(0), 20), Thing("yellow", 450, 10, FIELD.z(0), -30),
+        Thing("green", 370, 120, FIELD.z(0)), Thing("blue", 530, -90, FIELD.z(0), 40),
     ]
-    found = find_blocks(*draw(*blocks), CAMERA, FOCAL, list(COLOURS), FIELD)
+    found = find_things(*draw(*blocks), CAMERA, FOCAL, BLOCKS, FIELD)
     for block in blocks:
         got = found[block.name]
         assert (got.x, got.y, got.z) == pytest.approx((block.x, block.y, block.z), abs=2)
@@ -46,14 +47,22 @@ def test_finds_every_block_to_within_two_millimetres():
 
 
 def test_sees_which_block_is_under_which():
-    tower = [Block(n, 400, -140, FIELD.z(i), 15) for i, n in enumerate(("green", "yellow", "red"))]
-    found = find_blocks(*draw(*tower), CAMERA, FOCAL, list(COLOURS), FIELD)
-    assert [FIELD.level(found[n].z) for n in ("green", "yellow", "red")] == [0, 1, 2]
+    tower = [Thing(n, 400, -140, FIELD.z(i), 15) for i, n in enumerate(("green", "yellow", "red"))]
+    found = find_things(*draw(*tower), CAMERA, FOCAL, BLOCKS, FIELD)
+    assert [round((found[n].z - FIELD.top) / FIELD.size - 0.5) for n in ("green", "yellow", "red")] == [0, 1, 2]
     assert (found["green"].x, found["green"].y) == pytest.approx((400, -140), abs=3)
 
 
 def test_leaves_out_what_it_cannot_see():
-    assert list(find_blocks(*draw(Block("red", 400, 0, FIELD.z(0))), CAMERA, FOCAL, list(COLOURS), FIELD)) == ["red"]
+    assert list(find_things(*draw(Thing("red", 400, 0, FIELD.z(0))), CAMERA, FOCAL, BLOCKS, FIELD)) == ["red"]
+
+
+def test_a_gleam_on_something_else_does_not_move_a_block():
+    rgb, depth = draw(Thing("yellow", 450, 60, FIELD.z(0)), FIELD.thing("orange", 400, -120))
+    lit = np.argwhere((rgb == COLOURS["orange"]).all(axis=-1))
+    rgb[tuple(lit[:150].T)] = COLOURS["yellow"]  # so bright it looks yellow
+    found = find_things(rgb, depth, CAMERA, FOCAL, ["yellow", "orange"], FIELD)
+    assert (found["yellow"].x, found["yellow"].y) == pytest.approx((450, 60), abs=2)
 
 
 def test_fit_square_finds_the_middle_of_a_turned_square():
@@ -72,20 +81,32 @@ def test_reads_viam_depth():
 
 
 def test_works_out_what_is_hidden_under_a_tower():
-    red = Block("red", 450, 0, FIELD.z(2), 10)
-    remembered = {"yellow": Block("yellow", 452, 1, FIELD.z(0)), "blue": Block("blue", 380, -150, FIELD.z(0))}
+    red = Thing("red", 450, 0, FIELD.z(2), 10)
+    remembered = {"yellow": Thing("yellow", 452, 1, FIELD.z(0)), "blue": Thing("blue", 380, -150, FIELD.z(0))}
     scene = fill_in({"red": red}, remembered, ["red", "yellow", "green"], FIELD)
-    assert scene["yellow"] == Block("yellow", 450, 0, FIELD.z(0), 10)
-    assert scene["green"] == Block("green", 450, 0, FIELD.z(1), 10)
+    assert scene["yellow"] == Thing("yellow", 450, 0, FIELD.z(0), 10)
+    assert scene["green"] == Thing("green", 450, 0, FIELD.z(1), 10)
 
 
 def test_makes_nothing_up_when_every_block_stands_on_one_it_can_see():
-    seen = {"red": Block("red", 450, 0, FIELD.z(1)), "green": Block("green", 452, 0, FIELD.z(0))}
+    seen = {"red": Thing("red", 450, 0, FIELD.z(1)), "green": Thing("green", 452, 0, FIELD.z(0))}
     assert fill_in(seen, {}, ["red", "green", "blue"], FIELD) == seen
 
 
 def test_a_block_holding_up_the_end_of_a_bridge_stays_where_it_is():
-    pillar, span = Block("red", 450, -45, FIELD.z(0)), Block("green", 450, -20, FIELD.z(1))
-    covered = [("red", 450.0, -56.0, FIELD.z(0))]  # only its outer half shows
-    assert place_covered(covered, {"green": span}, FIELD, {"red": pillar}) == {"red": pillar}
-    assert place_covered(covered, {"green": span}, FIELD, {})["red"].y == span.y  # never seen before: the best guess
+    pillar, span = Thing("red", 450, -45, FIELD.z(0)), Thing("green", 450, -20, FIELD.z(1))
+    glimpse = Thing("red", 450.0, -56.0, FIELD.z(0))  # only its outer half shows
+    assert place_covered([glimpse], {"green": span}, {"red": pillar}) == {"red": pillar}
+    assert place_covered([glimpse], {"green": span}, {})["red"].y == span.y  # never seen before: the best guess
+
+
+def test_what_was_put_in_a_box_is_still_in_it():
+    plum = FIELD.thing("plum", FIELD.boxes["basket"].x, FIELD.boxes["basket"].y)
+    assert fill_in({}, {"plum": plum, "red": Thing("red", 450, 0, FIELD.z(0))}, ["plum", "red"], FIELD) == {"plum": plum}
+
+
+def test_finds_things_of_other_sizes():
+    blue, donut = Thing("blue", 380, 60, FIELD.z(0)), FIELD.thing("donut", 420, -120)
+    found = find_things(*draw(blue, donut), CAMERA, FOCAL, ["blue", "donut"], FIELD)
+    for thing in (blue, donut):
+        assert (found[thing.name].x, found[thing.name].y, found[thing.name].z) == pytest.approx((thing.x, thing.y, thing.z), abs=3)

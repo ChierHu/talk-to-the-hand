@@ -1,11 +1,11 @@
-"""The simjam-test service: reset the scene, play a round of Simon Says, report the result.
+"""The simjam-test service: reset the scene, play a round, report the result.
 
-    {"command": "reset"}                                   scatter the blocks (add "seed" to replay a table)
-    {"command": "run"}                                     "Simon says build a traffic light"
-    {"command": "run", "say": "Simon says take a bow"}     whatever you like
-    {"command": "status"}                                  the last result, or how the current round is going
-    {"command": "look"}                                    where the robot sees the blocks
-    {"command": "help"}                                    everything a person or a chatbot needs to know
+    {"command": "reset"}                                 scatter everything (add "seed" to replay a table)
+    {"command": "run"}                                   "Please build a traffic light"
+    {"command": "run", "say": "Please take a bow"}       whatever you like
+    {"command": "status"}                                the last result, or how the current round is going
+    {"command": "look"}                                  what the robot sees, and where
+    {"command": "help"}                                  everything a person or a chatbot needs to know
 """
 
 import asyncio
@@ -29,22 +29,21 @@ from viam.services.generic import Generic
 from viam.services.motion import Motion
 from viam.utils import ValueTypes, struct_to_dict
 
-from simon.errors import BusyError, SimonError
-from simon.game import DEFAULT_ORDER, GREMLINS, Game
-from simon.manual import manual
-from simon.playbook import Playbook
-from simon.robot import Robot
-from simon.scene import Field
+from hand.errors import BusyError, HandError
+from hand.game import DEFAULT_ORDER, GREMLINS, Game
+from hand.manual import manual
+from hand.playbook import Playbook
+from hand.robot import Robot
+from hand.scene import KINDS, Field, Kind, in_box, rests_on
 
 LOGGER = getLogger(__name__)
 
 # The resources a machine has to have, and what they are called unless the config says otherwise.
 NEEDS = {"world": (GenericComponent, "sim-world"), "arm": (Arm, "arm"), "gripper": (Gripper, "gripper"), "camera": (Camera, "cam")}
-BLOCKS = ["red", "yellow", "green", "blue"]
 
 
 class SimJamTest(Generic, EasyResource):
-    MODEL: ClassVar[Model] = Model(ModelFamily("hackathons", "simon-says"), "simjam-test")
+    MODEL: ClassVar[Model] = Model(ModelFamily("hackathons", "talk-to-the-hand"), "simjam-test")
 
     game: Game
     last_result: Optional[dict] = None
@@ -67,13 +66,13 @@ class SimJamTest(Generic, EasyResource):
         attrs = struct_to_dict(config.attributes)
         found = {key: dependencies[kind.get_resource_name(str(attrs.get(key, default)))] for key, (kind, default) in NEEDS.items()}
         motion = dependencies[Motion.get_resource_name("builtin")]
-        blocks = [str(name) for name in attrs.get("blocks", BLOCKS)]
-        robot = Robot(found["arm"], found["gripper"], found["camera"], motion, Field(), blocks)
+        kinds = {str(name): Kind(**kind) for name, kind in attrs["things"].items()} if "things" in attrs else KINDS
+        robot = Robot(found["arm"], found["gripper"], found["camera"], motion, Field(kinds=kinds))
         learned = Path(os.environ["VIAM_MODULE_DATA"]) / "learned.json" if "VIAM_MODULE_DATA" in os.environ else None
-        self.game = Game(robot, found["world"], robot.field, blocks, Playbook(learned))
+        self.game = Game(robot, found["world"], robot.field, Playbook(learned))
 
     async def reset(self, seed: Optional[float] = None) -> dict:
-        """Put the scene back to its starting state: arm home, blocks scattered."""
+        """Put the scene back to its starting state: arm home, everything scattered."""
         if self.task is not None and not self.task.done():
             self.task.cancel()
             await asyncio.wait([self.task])
@@ -99,7 +98,7 @@ class SimJamTest(Generic, EasyResource):
         game = self.game
         try:
             result = await game.round(str(command.get("say", DEFAULT_ORDER)), command.get("goal"), command.get("gremlin"), command.get("moves"))
-        except SimonError as e:
+        except HandError as e:
             result = {"passed": False, "summary": f"FAIL: {e}", "metrics": {"moves": game.moves, "misses": game.misses}, "diary": list(game.diary)}
         except Exception as e:
             LOGGER.exception("round failed")
@@ -121,10 +120,15 @@ class SimJamTest(Generic, EasyResource):
         return self.last_result or {"passed": None, "summary": "no run yet", "metrics": {}}
 
     async def look(self) -> dict:
-        """Where the robot sees the blocks, for a chatbot to plan with."""
-        scene = await self.game.robot.look()
+        """What the robot sees, for a chatbot to plan with."""
+        scene, field = await self.game.robot.look(), self.game.field
         return {
-            "blocks": {b.name: {"x": round(b.x), "y": round(b.y), "z": round(b.z), "level": self.game.field.level(b.z)} for b in scene.values()},
+            "things": {
+                t.name: {"x": round(t.x), "y": round(t.y), "z": round(t.z), "top": round(t.top)}
+                | {"in": box for box, where in field.boxes.items() if in_box(t, where, field)}
+                | {"on": other.name for other in scene.values() if rests_on(t, other)}
+                for t in scene.values()
+            },
             "not_seen": [name for name in self.game.names if name not in scene],
         }
 
@@ -145,5 +149,5 @@ class SimJamTest(Generic, EasyResource):
         if cmd == "look":
             return await self.look()
         if cmd == "help":
-            return manual(self.game.names, self.game.field, GREMLINS, self.game.playbook)
+            return manual(self.game.field, GREMLINS, self.game.playbook)
         raise ValueError(f"Unknown command {cmd!r}. Use reset, run, status, look or help.")

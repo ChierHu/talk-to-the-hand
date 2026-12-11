@@ -1,24 +1,23 @@
-"""Dealing the blocks: the physics engine throws two blocks apart if one is ever put inside the other."""
+"""Laying the table: the physics engine throws two things apart if one is ever put inside the other."""
 
 import asyncio
 import json
 import math
 from pathlib import Path
 
-from simon.game import Game
-from simon.scene import Field
+from hand.game import Game
+from hand.scene import Field
 
 CONFIG = json.loads((Path(__file__).parent.parent / "machine-configs" / "mujoco.json").read_text())
-NAMES = ["red", "yellow", "green", "blue"]
 FIELD = Field()
 
 
 class World:
-    """Stands in for the simulator: knows where the blocks are and whether one was ever put inside another."""
+    """Stands in for the simulator: knows where everything is and whether one thing was ever put inside another."""
 
     def __init__(self):
         props = next(c for c in CONFIG["components"] if c["name"] == "sim-world")["attributes"]["props"]
-        self.start = {p["name"]: p["position"] for p in props if p["name"] in NAMES}
+        self.start = {p["name"]: p["position"] for p in props if p["name"] in FIELD.kinds}
         self.at, self.clashes = dict(self.start), []
 
     async def do_command(self, command):
@@ -39,10 +38,10 @@ class Robot:
         pass
 
 
-def test_dealing_never_puts_one_block_inside_another():
+def test_laying_the_table_never_puts_one_thing_inside_another():
     async def deal(seed):
         world = World()
-        game = Game(Robot(), world, FIELD, NAMES)
+        game = Game(Robot(), world, FIELD)
         game.settled = lambda: asyncio.sleep(0)  # nothing to wait for
         await game.deal(seed)
         assert all(FIELD.inside(x * 1000, y * 1000, 1) for x, y, _ in world.at.values())

@@ -1,16 +1,23 @@
 {
   "$schema": "https://dl.viam.dev/module.schema.json",
-  "module_id": "hackathons:simon-says",
+  "module_id": "hackathons:talk-to-the-hand",
   "visibility": "public",
-  "url": "https://github.com/ChierHu/simon-says-simjam",
-  "description": "Simon Says for a simulated xArm 6. Say what it should do with the blocks, to a chatbot or a microphone; it looks, does it, and physics decides whether it did.",
+  "url": "https://github.com/ChierHu/talk-to-the-hand",
+  "description": "Boss a robot arm around in plain words: typed, spoken, or through ChatGPT or Claude. It won't move unless you say please, and physics decides whether it did as it was told. Runs in simulation (MuJoCo, xArm 6).",
   "markdown_link": "README.md",
   "models": [
     {
       "api": "rdk:service:generic",
-      "model": "hackathons:simon-says:simjam-test",
+      "model": "hackathons:talk-to-the-hand:simjam-test",
       "markdown_link": "README.md",
-      "short_description": "Resets the table, plays a round of Simon Says, and reports pass or fail."
+      "short_description": "Resets the table, does what it's told, and reports pass or fail."
+    }
+  ],
+  "applications": [
+    {
+      "name": "talk-to-the-hand",
+      "type": "single_machine",
+      "entrypoint": "app/index.html"
     }
   ],
   "entrypoint": "dist/main",

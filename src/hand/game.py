@@ -1,4 +1,4 @@
-"""One round of Simon Says: hear it, look, do it, then let physics say whether it worked.
+"""One round: hear it, look, do it, then let physics say whether it worked.
 
 The robot only knows what its wrist camera shows. The referee only knows what the
 physics engine says. Neither asks the other.
@@ -14,40 +14,40 @@ from dataclasses import replace
 from viam.components.generic import Generic
 from viam.logging import getLogger
 
-from simon.errors import BlockNotSeenError, GaveUpError, GraspFailedError, UnknownSentenceError
-from simon.gestures import GESTURE_POSES
-from simon.goals import Step, is_gesture, judge, read_goal, worst_move
-from simon.kinematics import Tip, square_yaw, tip_at
-from simon.language import simon_said, understand, wants_nothing
-from simon.moves import read_moves
-from simon.planner import next_move
-from simon.playbook import Playbook
-from simon.robot import OPEN, Robot
-from simon.scene import Block, Field, Scene, off_table
+from hand.errors import BlockedError, EmptyHandedError, GaveUpError, GraspFailedError, NotSeenError, UnknownSentenceError
+from hand.gestures import GESTURE_POSES
+from hand.goals import Step, is_gesture, judge, read_goal, worst_move
+from hand.kinematics import Tip, square_yaw, tip_at
+from hand.language import said_please, understand, wants_nothing
+from hand.moves import read_moves
+from hand.planner import next_move
+from hand.playbook import Playbook
+from hand.robot import OPEN, Robot
+from hand.scene import Field, Scene, Thing, off_table
 
 LOGGER = getLogger(__name__)
 
-DEFAULT_ORDER = "Simon says build a traffic light"
+DEFAULT_ORDER = "Please build a traffic light"
 GREMLINS = {
-    "bump": "slides a block away just as the robot reaches for it: it should notice, and still get there",
-    "thief": "takes a block away while the robot is congratulating itself: the referee should notice, and fail it",
+    "bump": "slides something away just as the robot reaches for it: it should notice, and still get there",
+    "thief": "steals something while the robot is congratulating itself: the referee should notice, and fail it",
     "blind": "knocks the camera 29 mm out of place, as on our real arm: it should struggle, and may fail",
 }
 BLIND_MM = 29.3  # how far off our real arm's camera calibration turned out to be
-ASIDE = (700.0, -120.0)  # where blocks wait, out of everyone's way, while the table is dealt
+ASIDE = (700.0, -300.0)  # where things wait, out of everyone's way, while the table is laid
 STILL = 2.0  # mm; nothing is ever more still than this
 MAX_MISSES = 4
 
 
 class Game:
-    def __init__(self, robot: Robot, world: Generic, field: Field, names: list[str], playbook: Playbook | None = None):
-        self.robot, self.world, self.field, self.names = robot, world, field, names
+    def __init__(self, robot: Robot, world: Generic, field: Field, playbook: Playbook | None = None):
+        self.robot, self.world, self.field, self.names = robot, world, field, list(field.kinds)
         self.playbook = playbook or Playbook()
         self.diary: list[str] = []  # what the robot has been up to this round
         self.moves = self.misses = 0
         self.seed: int | None = None
         self.gremlin: str | None = None
-        self.came_from: Block | None = None  # where the block in the gripper stood
+        self.came_from: Thing | None = None  # where what's in the gripper stood
 
     def note(self, text: str) -> None:
         LOGGER.info(text)
@@ -56,25 +56,25 @@ class Game:
     # The physics engine's side
 
     async def truth(self) -> Scene:
-        """Where every block really is."""
+        """Where everything really is."""
         out: Scene = {}
         for name in self.names:
             pose = (await self.world.do_command({"command": "get_prop_pose", "prop": name}))["pose"]
             x, y, z = (1000 * v for v in pose["position"])
             w, _, _, k = pose["orientation_wxyz"]
-            out[name] = Block(name, x, y, z, math.degrees(2 * math.atan2(k, w)))
+            out[name] = self.field.thing(name, x, y, z, math.degrees(2 * math.atan2(k, w)))
         return out
 
-    async def put(self, block: Block) -> None:
-        """Have the physics engine move a block."""
-        half = math.radians(block.yaw) / 2
+    async def put(self, thing: Thing) -> None:
+        """Have the physics engine move something."""
+        half = math.radians(thing.yaw) / 2
         await self.world.do_command({
-            "command": "set_prop_pose", "prop": block.name, "position": [block.x / 1000, block.y / 1000, block.z / 1000 + 0.001],
+            "command": "set_prop_pose", "prop": thing.name, "position": [thing.x / 1000, thing.y / 1000, thing.z / 1000 + 0.001],
             "orientation_wxyz": [math.cos(half), 0.0, 0.0, math.sin(half)],
         })
 
     async def settled(self) -> Scene:
-        """Where every block is once they have all stopped moving."""
+        """Where everything is once it has all stopped moving."""
         last = await self.truth()
         for _ in range(12):
             await asyncio.sleep(0.3)
@@ -85,16 +85,16 @@ class Game:
         return last
 
     async def deal(self, seed: int | None = None) -> int:
-        """Put everything back and scatter the blocks; the same seed always gives the same table."""
+        """Put everything back and scatter it over the table; the same seed always gives the same table."""
         self.seed = random.randrange(10_000) if seed is None else int(seed)
         self.diary.clear()
-        self.robot.lens_offset, self.came_from = 0.0, None
+        self.robot.lens_offset, self.came_from, self.robot.memory = 0.0, None, {}
         await self.world.do_command({"command": "reset"})
-        table = scatter(self.seed, self.names, self.field)
-        for i, block in enumerate(table.values()):  # clear the table first, or a block might be put inside one that has yet to move
-            await self.put(replace(block, x=ASIDE[0], y=ASIDE[1] + 2 * self.field.size * i))
-        for block in table.values():
-            await self.put(block)
+        table = scatter(self.seed, self.field)
+        for i, thing in enumerate(table.values()):  # clear the table first, or a thing might be put inside one that has yet to move
+            await self.put(replace(thing, x=ASIDE[0], y=ASIDE[1] + 85 * i))
+        for thing in table.values():
+            await self.put(thing)
         await self.robot.jaws(OPEN)
         await self.settled()
         return self.seed
@@ -113,7 +113,7 @@ class Game:
         self.gremlin = gremlin
         self.robot.lens_offset = BLIND_MM if gremlin == "blind" else 0.0
         before = await self.truth()
-        if not simon_said(said) or (goal is None and moves is None and wants_nothing(said)):
+        if not said_please(said) or (goal is None and moves is None and wants_nothing(said)):
             return await self.hold_still(said, before)
         planned = read_moves(moves, self.names, self.field) if moves is not None else []
         steps = read_goal(goal, self.names) if goal is not None else []
@@ -145,15 +145,15 @@ class Game:
             return read_goal(self.playbook.goal_for(said), self.names)
 
     async def hold_still(self, said: str, before: Scene) -> dict:
-        """Simon didn't say, or said not to move."""
-        joints = await self.robot.joints()
-        self.note("Simon didn't say, so I'm not moving" if not simon_said(said) else "Not moving")
+        """Nobody said please, or else somebody said not to move."""
+        joints, polite = await self.robot.joints(), said_please(said)
+        self.note("Not moving" if polite else "Talk to the hand. Nobody said please")
         await asyncio.sleep(1.5)
         name, far = worst_move(await self.truth(), before)
         turned = max(abs(a - b) for a, b in zip(await self.robot.joints(), joints))
         return self.verdict(said, [
-            {"fact": "arm still", "ok": turned < 0.5, "why": f"the arm moved {turned:.1f} degrees"},
-            {"fact": "blocks still", "ok": far < STILL, "why": f"no block moved more than {far:.1f} mm" if far < STILL else f"{name} moved {far:.0f} mm"},
+            {"fact": "arm still", "ok": turned < 0.5, "why": f"{'' if polite else 'nobody said please, so '}the arm moved {turned:.1f} degrees"},
+            {"fact": "rest still", "ok": far < STILL, "why": f"nothing moved more than {far:.1f} mm" if far < STILL else f"{name} moved {far:.0f} mm"},
         ])
 
     async def perform(self, step: Step, before: Scene) -> list[dict]:
@@ -164,7 +164,7 @@ class Game:
         if self.gremlin == "thief":
             self.gremlin = None
             loot = (await self.truth())[step[-1][1]]
-            await self.put(replace(loot, x=ASIDE[0], y=ASIDE[1], z=self.field.z(0)))
+            await self.put(self.field.thing(loot.name, *ASIDE))
         for fact in step:
             if fact[0] == "held":
                 scene = await self.robot.look()
@@ -185,32 +185,33 @@ class Game:
         if kind == "pick":
             scene = await robot.look()
             if rest[0] not in scene:
-                raise BlockNotSeenError(f"I can't see the {rest[0]} block")
+                raise NotSeenError(f"I can't see the {rest[0]}")
             self.came_from = scene[rest[0]]
             await robot.pick(self.came_from, scene)
             self.moves += 1
         elif kind == "put":
-            x, y, z, yaw = self.where(rest)
-            carried, self.came_from = self.came_from, None
-            await robot.place(x, y, z, yaw, without(carried.name, robot.memory) if carried else robot.memory)
-            if carried:
-                robot.memory[carried.name] = Block(carried.name, x, y, z, yaw)
+            if self.came_from is None:
+                raise EmptyHandedError(f"I'm not holding anything to {' '.join(str(part) for part in move)}")
+            carried, self.came_from = self.where(self.came_from, rest), None
+            await robot.place(carried, without(carried.name, robot.memory))
+            robot.memory[carried.name] = carried
         elif kind == "reach":
             await robot.reach(Tip(*rest))
         else:
             await robot.jaws(rest[0])
 
-    def where(self, spot: list) -> tuple[float, float, float, float]:
-        """The x, y, z and yaw a block ends up at when it's put there."""
-        if spot == ["bin"]:
-            return self.field.bin.x, self.field.bin.y, self.field.top + self.field.bin.height + self.field.size, 0.0
+    def where(self, thing: Thing, spot: list) -> Thing:
+        """The thing, as it will be once it's put there."""
+        if spot[0] in self.field.boxes:
+            box = self.field.boxes[spot[0]]
+            return replace(thing, x=box.x, y=box.y, z=self.field.top + box.height + 20 + thing.height / 2, yaw=0.0)
         if isinstance(spot[0], str):
             if spot[0] not in self.robot.memory:
-                raise BlockNotSeenError(f"I can't see the {spot[0]} block")
+                raise NotSeenError(f"I can't see the {spot[0]}")
             under = self.robot.memory[spot[0]]
-            return under.x, under.y, under.z + self.field.size, under.yaw
-        x, y, z, yaw = [*spot, *[self.field.z(0), 0.0][len(spot) - 2:]]
-        return x, y, z, yaw
+            return replace(under, name=thing.name, z=under.top + thing.height / 2, width=thing.width, height=thing.height, flat=thing.flat)
+        x, y, z, yaw = [*spot, *[self.field.top + thing.height / 2, 0.0][len(spot) - 2:]]
+        return replace(thing, x=x, y=y, z=z, yaw=yaw)
 
     async def make_true(self, step: Step, before: Scene) -> None:
         """Look, make the one move that helps most, look again; until it looks right."""
@@ -223,12 +224,15 @@ class Game:
             try:
                 if self.gremlin == "bump":
                     self.gremlin = None
-                    await self.bump(move.block)
-                await self.robot.pick(scene[move.block], scene)
-                await self.robot.place(move.x, move.y, move.z, move.yaw, without(move.block, scene))
-                self.robot.memory[move.block] = Block(move.block, move.x, move.y, move.z, move.yaw)
+                    await self.bump(move.thing)
+                await self.robot.pick(scene[move.thing], scene)
+                goes = replace(scene[move.thing], x=move.x, y=move.y, z=move.z, yaw=move.yaw)
+                await self.robot.place(goes, without(move.thing, scene))
+                self.robot.memory[move.thing] = goes
                 self.moves += 1
-            except GraspFailedError as miss:
+            except (GraspFailedError, BlockedError) as miss:
+                if isinstance(miss, BlockedError):
+                    await self.robot.back_off()
                 self.misses += 1
                 self.note(f"Missed: {miss}")
                 if self.misses >= MAX_MISSES:
@@ -242,12 +246,12 @@ class Game:
         checks = []
         if kind == "point_at":
             scene = await self.robot.look()
-            block = scene[rest[0]]
+            target = scene[rest[0]]
             await self.robot.jaws(0)
-            await self.robot.go(Tip(block.x, block.y, block.z + self.field.size / 2 + 25), over=self.robot.tallest(scene) + 30)
+            await self.robot.go(Tip(target.x, target.y, target.top + 25), over=self.robot.tallest(scene) + 30)
             tip, real = tip_at(await self.robot.joints()), before[rest[0]]
             off = math.hypot(tip.x - real.x, tip.y - real.y)
-            checks.append({"fact": f"point at {rest[0]}", "ok": off < self.field.size / 2, "why": f"pointing {off:.1f} mm from the middle of {rest[0]}"})
+            checks.append({"fact": f"point at {rest[0]}", "ok": off < target.width / 2, "why": f"pointing {off:.1f} mm from the middle of {rest[0]}"})
             await asyncio.sleep(1.0)
             await self.robot.home()
             await self.robot.jaws(OPEN)
@@ -255,31 +259,33 @@ class Game:
             await self.robot.gesture(GESTURE_POSES[kind])
             checks.append({"fact": kind, "ok": True, "why": f"reached all {len(GESTURE_POSES[kind])} poses of the {kind}"})
         name, far = worst_move(await self.settled(), before)
-        checks.append({"fact": "blocks still", "ok": far < STILL, "why": f"touched nothing" if far < STILL else f"moved {name} {far:.0f} mm"})
+        checks.append({"fact": "rest still", "ok": far < STILL, "why": f"touched nothing" if far < STILL else f"moved {name} {far:.0f} mm"})
         return checks
 
     async def in_hand(self, now: Scene) -> str | None:
-        """Which block the gripper is holding, by the physics engine's account."""
+        """What the gripper is holding, by the physics engine's account."""
         if not await self.robot.holding():
             return None
         tip = tip_at(await self.robot.joints())
         near = min(now.values(), key=lambda b: math.dist((b.x, b.y, b.z), (tip.x, tip.y, tip.z)))
-        lifted = near.z > self.field.z(0) + self.field.size / 2
+        lifted = near.bottom > self.field.top + 20
         return near.name if lifted and math.dist((near.x, near.y, near.z), (tip.x, tip.y, tip.z)) < self.field.size else None
 
     async def put_down(self) -> None:
-        """Finish what a round that ended with a block in the air started."""
+        """Finish what a round that ended with something in the air started."""
         if self.came_from is None or not await self.robot.holding():
             return
         spot, self.came_from = self.came_from, None
         self.note(f"putting {spot.name} back down first")
-        await self.robot.place(spot.x, spot.y, spot.z, square_yaw(spot.yaw), {})
+        await self.robot.place(replace(spot, yaw=square_yaw(spot.yaw)), {})
 
     async def bump(self, name: str) -> None:
-        """A gremlin: slide a block 60 mm away while the robot isn't looking."""
-        block = (await self.truth())[name]
-        away = 60.0 if block.y < sum(self.field.y) / 2 else -60.0
-        await self.put(replace(block, y=block.y + away))
+        """A gremlin: slide something away while the robot isn't looking, to the open spot nearest to 60 mm from where it was."""
+        now = await self.truth()
+        thing, others = now[name], without(name, now).values()
+        ways = [(thing.x + 60 * math.cos(a), thing.y + 60 * math.sin(a)) for a in (math.radians(d) for d in range(0, 360, 15))]
+        x, y = max(ways, key=lambda way: min([math.dist(way, (t.x, t.y)) for t in others], default=0.0) if self.field.inside(*way) else -1.0)
+        await self.put(replace(thing, x=x, y=y))
 
     def verdict(self, said: str, checks: list[dict]) -> dict:
         passed = all(check["ok"] for check in checks)
@@ -287,6 +293,8 @@ class Game:
         return {
             "passed": passed,
             "summary": f"{'PASS' if passed else 'FAIL'}: {said!r}: {why}",
+            "why": why,
+            "polite": said_please(said),
             "metrics": {"moves": self.moves, "misses": self.misses},
             "checks": checks,
             "diary": list(self.diary),
@@ -294,19 +302,19 @@ class Game:
 
 
 def without(name: str, scene: Scene) -> Scene:
-    return {n: block for n, block in scene.items() if n != name}
+    return {n: thing for n, thing in scene.items() if n != name}
 
 
-def scatter(seed: int, names: list[str], field: Field, gap: float = 95.0) -> Scene:
-    """Blocks at random places and angles, with room for the gripper between them."""
+def scatter(seed: int, field: Field, gap: float = 88.0) -> Scene:
+    """Everything at random places and angles, with room for the gripper in between."""
     rng = random.Random(seed)
     while True:
         scene: Scene = {}
-        for name in names:
+        for name in field.kinds:
             for _ in range(100):
                 x, y = rng.uniform(*field.x), rng.uniform(*field.y)
-                if all(math.hypot(b.x - x, b.y - y) >= gap for b in scene.values()):
-                    scene[name] = Block(name, x, y, field.z(0), rng.uniform(-45, 45))
+                if all(math.hypot(t.x - x, t.y - y) >= gap for t in scene.values()):
+                    scene[name] = field.thing(name, x, y, yaw=rng.uniform(-45, 45))
                     break
-        if len(scene) == len(names):
+        if len(scene) == len(field.kinds):
             return scene

@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, replace
 
-from simon.errors import OutOfReachError
+from hand.errors import OutOfReachError
 
 SHOULDER_Z = 267.0
 UPPER_ARM = (53.5, 284.5)  # shoulder to elbow, (forward, up), with every joint at zero

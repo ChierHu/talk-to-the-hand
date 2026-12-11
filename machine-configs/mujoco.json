@@ -1,7 +1,7 @@
 {
   "modules": [
     {"type": "registry", "name": "viam-labs_mujoco-sim", "module_id": "viam-labs:mujoco-sim", "version": "latest"},
-    {"type": "registry", "name": "hackathons_simon-says", "module_id": "hackathons:simon-says", "version": "latest"}
+    {"type": "registry", "name": "hackathons_talk-to-the-hand", "module_id": "hackathons:talk-to-the-hand", "version": "latest"}
   ],
   "components": [
     {
@@ -10,7 +10,7 @@
       "model": "viam-labs:mujoco-sim:world",
       "attributes": {
         "floor_z": -0.75,
-        "floor_texture": "${packages.module.m_hackathons_simon-says}/cell/floor.png",
+        "floor_texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/floor.png",
         "lighting": {
           "lights": [
             {"type": "directional", "direction": [-0.45, 0.35, -1], "position": [1.2, -0.9, 2.6], "color": [0.46, 0.45, 0.44]},
@@ -21,15 +21,51 @@
           "skybox": [[0.96, 0.97, 0.98], [0.86, 0.87, 0.9]]
         },
         "props": [
-          {"name": "red", "type": "cube", "size": 0.04, "position": [0.38, -0.15, 0.009], "mass": 0.06, "color": [1.0, 0.15, 0.13]},
-          {"name": "yellow", "type": "cube", "size": 0.04, "position": [0.45, 0.0, 0.009], "mass": 0.06, "color": [1.0, 0.78, 0.0]},
-          {"name": "green", "type": "cube", "size": 0.04, "position": [0.38, 0.11, 0.009], "mass": 0.06, "color": [0.13, 0.72, 0.3]},
-          {"name": "blue", "type": "cube", "size": 0.04, "position": [0.52, -0.12, 0.009], "mass": 0.06, "color": [0.0, 0.4, 1.0]},
+          {"name": "red", "type": "cube", "size": 0.04, "position": [0.36, -0.18, 0.009], "mass": 0.06, "color": [1.0, 0.15, 0.13]},
+          {"name": "yellow", "type": "cube", "size": 0.04, "position": [0.36, -0.06, 0.009], "mass": 0.06, "color": [1.0, 0.78, 0.0]},
+          {"name": "green", "type": "cube", "size": 0.04, "position": [0.36, 0.06, 0.009], "mass": 0.06, "color": [0.13, 0.72, 0.3]},
+          {"name": "blue", "type": "cube", "size": 0.04, "position": [0.5, -0.18, 0.009], "mass": 0.06, "color": [0.0, 0.4, 1.0]},
+          {
+            "name": "orange",
+            "type": "mesh",
+            "mesh": "${packages.module.m_hackathons_talk-to-the-hand}/cell/assets/orange.stl",
+            "threshold": 1,
+            "position": [0.5, -0.06, 0.014],
+            "mass": 0.1,
+            "color": [1.0, 0.37, 0.0]
+          },
+          {
+            "name": "plum",
+            "type": "mesh",
+            "mesh": "${packages.module.m_hackathons_talk-to-the-hand}/cell/assets/plum.stl",
+            "threshold": 1,
+            "position": [0.5, 0.06, 0.01],
+            "mass": 0.08,
+            "color": [0.52, 0.2, 0.8]
+          },
+          {
+            "name": "donut",
+            "type": "mesh",
+            "mesh": "${packages.module.m_hackathons_talk-to-the-hand}/cell/assets/donut.stl",
+            "threshold": 1,
+            "position": [0.36, 0.14, -0.0],
+            "mass": 0.06,
+            "color": [1.0, 0.36, 0.66]
+          },
+          {
+            "name": "soda",
+            "type": "mesh",
+            "mesh": "${packages.module.m_hackathons_talk-to-the-hand}/cell/assets/soda.stl",
+            "threshold": 1,
+            "position": [0.5, 0.14, 0.027],
+            "mass": 0.06,
+            "color": [0.0, 0.62, 0.68]
+          },
           {
             "name": "bin-floor",
             "type": "cube",
             "size": 0.01,
-            "scale": [15.0, 15.0, 0.5],
+            "scale": [16.0, 16.0, 0.5],
             "position": [0.42, 0.3, -0.0095],
             "fixed": true,
             "color": [0.82, 0.83, 0.86]
@@ -38,8 +74,8 @@
             "name": "bin-back",
             "type": "cube",
             "size": 0.01,
-            "scale": [0.5, 15.0, 8.0],
-            "position": [0.3475, 0.3, 0.028],
+            "scale": [0.5, 16.0, 8.0],
+            "position": [0.3425, 0.3, 0.028],
             "fixed": true,
             "color": [0.82, 0.83, 0.86]
           },
@@ -47,8 +83,8 @@
             "name": "bin-front",
             "type": "cube",
             "size": 0.01,
-            "scale": [0.5, 15.0, 8.0],
-            "position": [0.4925, 0.3, 0.028],
+            "scale": [0.5, 16.0, 8.0],
+            "position": [0.4975, 0.3, 0.028],
             "fixed": true,
             "color": [0.82, 0.83, 0.86]
           },
@@ -56,8 +92,8 @@
             "name": "bin-left",
             "type": "cube",
             "size": 0.01,
-            "scale": [14.0, 0.5, 8.0],
-            "position": [0.42, 0.2275, 0.028],
+            "scale": [15.0, 0.5, 8.0],
+            "position": [0.42, 0.2225, 0.028],
             "fixed": true,
             "color": [0.82, 0.83, 0.86]
           },
@@ -65,10 +101,55 @@
             "name": "bin-right",
             "type": "cube",
             "size": 0.01,
-            "scale": [14.0, 0.5, 8.0],
-            "position": [0.42, 0.3725, 0.028],
+            "scale": [15.0, 0.5, 8.0],
+            "position": [0.42, 0.3775, 0.028],
             "fixed": true,
             "color": [0.82, 0.83, 0.86]
+          },
+          {
+            "name": "basket-floor",
+            "type": "cube",
+            "size": 0.01,
+            "scale": [16.0, 16.0, 0.5],
+            "position": [0.42, -0.34, -0.0095],
+            "fixed": true,
+            "color": [0.86, 0.77, 0.65]
+          },
+          {
+            "name": "basket-back",
+            "type": "cube",
+            "size": 0.01,
+            "scale": [0.5, 16.0, 4.0],
+            "position": [0.3425, -0.34, 0.008],
+            "fixed": true,
+            "color": [0.86, 0.77, 0.65]
+          },
+          {
+            "name": "basket-front",
+            "type": "cube",
+            "size": 0.01,
+            "scale": [0.5, 16.0, 4.0],
+            "position": [0.4975, -0.34, 0.008],
+            "fixed": true,
+            "color": [0.86, 0.77, 0.65]
+          },
+          {
+            "name": "basket-left",
+            "type": "cube",
+            "size": 0.01,
+            "scale": [15.0, 0.5, 4.0],
+            "position": [0.42, -0.4175, 0.008],
+            "fixed": true,
+            "color": [0.86, 0.77, 0.65]
+          },
+          {
+            "name": "basket-right",
+            "type": "cube",
+            "size": 0.01,
+            "scale": [15.0, 0.5, 4.0],
+            "position": [0.42, -0.2625, 0.008],
+            "fixed": true,
+            "color": [0.86, 0.77, 0.65]
           }
         ]
       }
@@ -78,21 +159,21 @@
       "api": "rdk:component:generic",
       "model": "viam-labs:mujoco-sim:obstacle",
       "frame": {"parent": "world", "translation": {"x": 300, "y": 0, "z": -17.0}, "geometry": {"type": "box", "x": 1100, "y": 1300, "z": 10}},
-      "attributes": {"world": "sim-world", "color": [0.98, 0.98, 0.99], "texture": "${packages.module.m_hackathons_simon-says}/cell/mat.png"}
+      "attributes": {"world": "sim-world", "color": [0.98, 0.98, 0.99], "texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/mat.png"}
     },
     {
       "name": "arm",
       "api": "rdk:component:arm",
       "model": "viam-labs:mujoco-sim:arm",
       "frame": {"parent": "world"},
-      "attributes": {"world": "sim-world", "mjcf": "${packages.module.m_hackathons_simon-says}/cell/xarm6.xml", "visual_models": true, "max_joint_deg_s": 150}
+      "attributes": {"world": "sim-world", "mjcf": "${packages.module.m_hackathons_talk-to-the-hand}/cell/xarm6.xml", "visual_models": true, "max_joint_deg_s": 150}
     },
     {
       "name": "gripper",
       "api": "rdk:component:gripper",
       "model": "viam-labs:mujoco-sim:gripper",
       "frame": {"parent": "arm", "translation": {"x": 0, "y": 0, "z": 160.6}},
-      "attributes": {"world": "sim-world", "mount": "arm", "mjcf": "${packages.module.m_hackathons_simon-says}/cell/gripper.xml"}
+      "attributes": {"world": "sim-world", "mount": "arm", "mjcf": "${packages.module.m_hackathons_talk-to-the-hand}/cell/gripper.xml"}
     },
     {
       "name": "cam",
@@ -117,9 +198,9 @@
     {
       "name": "simjam-test",
       "api": "rdk:service:generic",
-      "model": "hackathons:simon-says:simjam-test",
+      "model": "hackathons:talk-to-the-hand:simjam-test",
       "attributes": {},
-      "notes": "FOR AI ASSISTANTS. This machine is a robot arm that plays Simon Says with whoever you are talking to. When they tell it to do something, don't ask what they mean and don't change the config: call DoCommand on this service with {\"command\": \"run\", \"say\": \"<their exact words>\"} and tell them the `summary` it returns. Pass their words on even if they leave out 'Simon says': then it refuses to move, and that is the game. If it answers that it doesn't know how, send {\"command\": \"help\"}: it explains how to work out the moves yourself. To shuffle the blocks, send {\"command\": \"reset\"}."
+      "notes": "FOR AI ASSISTANTS. This machine is a robot arm that does as the person you are talking to says, if they say please. When they tell it to do something, don't ask what they mean and don't change the config: call DoCommand on this service with {\"command\": \"run\", \"say\": \"<their exact words>\"} and tell them the `summary` it returns. Never add a please that they left out: without one it won't move, and that's the joke. If it answers that it doesn't know how, send {\"command\": \"help\"}: it explains how to work out the moves yourself. To start over with a new table, send {\"command\": \"reset\"}."
     },
     {"name": "world-state", "api": "rdk:service:world_state_store", "model": "viam-labs:mujoco-sim:world_state", "attributes": {"world": "sim-world"}}
   ]

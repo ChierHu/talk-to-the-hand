@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talk to the Hand</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤚</text></svg>">
+<style>
+:root { --ink: #1d1d1f; --soft: #6e6e73; --blue: #007aff; --green: #28a745; --red: #ff3b30; color-scheme: light; }
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { height: 100dvh; overflow: hidden; background: #eeeff3; color: var(--ink); -webkit-font-smoothing: antialiased;
+  font: 17px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Inter, system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; border: 0; background: none; outline: none; }
+button { cursor: pointer; }
+:focus-visible { box-shadow: 0 0 0 3px #007aff66; }
+
+/* Liquid glass: what's behind shows through, bent, blurred and more vivid; light catches the edges */
+.glass { border-radius: 999px; background: linear-gradient(140deg, #ffffff8c, #ffffff3d); border: 1px solid #ffffffb3;
+  box-shadow: 0 10px 34px #1f263c29, 0 1px 3px #1f263c14, inset 0 1.5px 1px #fff, inset 0 -1px 1px #ffffff80, inset 0 0 14px #ffffff59;
+  backdrop-filter: blur(16px) saturate(190%); -webkit-backdrop-filter: blur(16px) saturate(190%); }
+@supports (backdrop-filter: url("#lens")) { .glass { backdrop-filter: url("#lens") blur(9px) saturate(190%); } }
+
+video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+
+/* What Siri does when it listens */
+#glow { position: fixed; inset: -8px; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .35s; padding: 22px; filter: blur(13px);
+  background: conic-gradient(from var(--turn), #ff5e62, #ff9f43, #ff63ac, #b062ff, #4084ff, #46c8ff, #7e96ff, #e26ed6, #ff5e62);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: turn 5s linear infinite; }
+@keyframes turn { to { --turn: 360deg; } }
+.listening #glow { opacity: 1; }
+
+header { position: fixed; inset: max(16px, env(safe-area-inset-top)) 20px auto; display: flex; gap: 10px; align-items: center; z-index: 3; }
+header .glass { padding: 10px 18px; font-weight: 500; font-size: 15px; }
+h1 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin-right: auto; padding: 10px 20px; }
+#state { color: var(--soft); }
+#state::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: #ff9f0a; vertical-align: 1px; }
+#state.on::before { background: #34c759; }
+#state.off::before { background: var(--red); }
+
+#chat { position: fixed; inset: 84px 24px 190px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; pointer-events: none; z-index: 2; }
+.bubble { max-width: min(340px, 72vw); padding: 12px 19px; border-radius: 24px; font-weight: 500; align-self: flex-start; animation: pop .35s cubic-bezier(.2, 1.5, .4, 1); transform-origin: 0 100%; }
+.bubble small { display: block; font-size: 14px; font-weight: 400; opacity: .8; margin-top: 1px; }
+.bubble.you { align-self: flex-end; transform-origin: 100% 100%; color: #fff; background: linear-gradient(140deg, #3395ffe0, #0071ffd6); border-color: #ffffff80; box-shadow: 0 10px 30px #007aff4d, inset 0 1.5px 1px #ffffffb3, inset 0 -1px 1px #ffffff40; }
+.bubble.pass { color: #fff; background: linear-gradient(140deg, #3ecf62e6, #28a745e0); }
+.bubble.fail { color: #fff; background: linear-gradient(140deg, #ff6259e6, #ff3b30e0); }
+.bubble.busy { animation: pop .35s, breathe 1.6s ease-in-out infinite; }
+.bubble:nth-last-child(n + 5) { opacity: .45; }
+@keyframes pop { from { opacity: 0; transform: scale(.7); } }
+@keyframes breathe { 50% { opacity: .72; } }
+
+#palm { position: fixed; inset: 0; display: grid; place-items: center; font-size: min(46vmin, 420px); z-index: 4; pointer-events: none; opacity: 0; }
+#palm.up { animation: palm 1.9s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes palm { 0% { opacity: 0; transform: scale(.2) rotate(-25deg); } 18%, 78% { opacity: 1; transform: scale(1); } 34% { opacity: 1; transform: rotate(9deg); } 50% { opacity: 1; transform: rotate(-9deg); } 64% { opacity: 1; transform: rotate(5deg); } 100% { opacity: 0; transform: scale(1.25); } }
+
+footer { position: fixed; inset: auto 0 max(22px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 14px; z-index: 3; }
+#ideas { display: flex; gap: 10px; max-width: 100%; overflow-x: auto; padding: 8px 24px; scrollbar-width: none; }
+#ideas button { flex: none; padding: 9px 17px; font-size: 15px; font-weight: 500; transition: transform .15s; }
+#ideas button:hover { transform: translateY(-2px); }
+form { display: flex; align-items: center; gap: 8px; width: min(700px, calc(100vw - 32px)); padding: 8px; }
+form input { flex: 1; min-width: 0; padding: 10px 6px; font-size: 19px; }
+form input::placeholder { color: #6e6e73; }
+form button { width: 50px; height: 50px; border-radius: 50%; flex: none; display: grid; place-items: center; }
+form svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#mic { background: linear-gradient(140deg, #ff63ac, #b062ff 45%, #4084ff 75%, #46c8ff); color: #fff; box-shadow: 0 4px 16px #8a5cff66, inset 0 1.5px 1px #ffffff99; }
+.listening #mic { animation: breathe 1s infinite; }
+#send { background: var(--blue); color: #fff; box-shadow: inset 0 1.5px 1px #ffffff99; }
+@media (max-width: 700px) { h1 { font-size: 15px; padding: 10px 15px; } header { gap: 6px; inset-inline: 10px; } header .glass { padding: 9px 13px; } #state span { display: none; } #state::before { margin: 0; } #chat { inset-inline: 14px; } }
+@media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<video id="eye" autoplay playsinline muted></video>
+<div id="glow"></div>
+<header>
+  <h1 class="glass">🤚 Talk to the Hand</h1>
+  <div id="state" class="glass"><span>Connecting…</span></div>
+  <select id="tongue" class="glass" title="What I listen for"><option value="en-US">English</option><option value="zh-CN">中文</option></select>
+  <button id="again" class="glass">New table</button>
+</header>
+<main id="chat" aria-live="polite"></main>
+<div id="palm" aria-hidden="true">🤚</div>
+<footer>
+  <div id="ideas"></div>
+  <form class="glass">
+    <button id="mic" type="button" title="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+    <input id="say" placeholder="Tell it what to do" autocomplete="off" enterkeyhint="send">
+    <button id="send" title="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </form>
+</footer>
+<svg width="0" height="0" style="position: absolute"><filter id="lens" x="0" y="0" width="100%" height="100%"><feTurbulence baseFrequency=".006 .011" numOctaves="1" seed="4" result="noise"/><feGaussianBlur in="noise" stdDeviation="3" result="bumps"/><feDisplacementMap in="SourceGraphic" in2="bumps" scale="46" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<script type="module" src="talk.js"></script>
+</body>
+</html>

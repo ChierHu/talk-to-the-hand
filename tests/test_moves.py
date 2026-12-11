@@ -2,9 +2,9 @@
 
 import pytest
 
-from simon.errors import BadGoalError
-from simon.moves import read_moves
-from simon.scene import Field
+from hand.errors import BadGoalError
+from hand.moves import read_moves
+from hand.scene import Field
 
 NAMES = ["red", "yellow", "green", "blue"]
 FIELD = Field()

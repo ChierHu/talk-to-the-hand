@@ -1,17 +1,17 @@
-"""Find the coloured blocks in one colour + depth picture from the wrist camera.
+"""Find everything on the table in one colour + depth picture from the wrist camera.
 
-Colour says which block, depth says where. No training, no calibration: the camera's
+Colour says which thing, depth says where. No training, no calibration: the camera's
 pose comes from the machine's own frame system.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
-from simon.scene import Block, Field, Scene
+from hand.scene import Field, Scene, Thing, apart, level_off
 
 HUES = {"red": 0, "orange": 28, "yellow": 50, "green": 140, "cyan": 180, "blue": 222, "purple": 280, "pink": 330}
 MIN_PIXELS = 60
@@ -63,10 +63,10 @@ def hue_saturation_value(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.nd
     return hue, np.where(high > 0, (high - low) / np.maximum(high, 1e-9), 0.0), high
 
 
-def find_blocks(
+def find_things(
     rgb: np.ndarray, depth: np.ndarray, camera: CameraPose, focal: float, names: list[str], field: Field, remembered: Scene | None = None,
 ) -> Scene:
-    """The blocks in the picture. `rgb` and `depth` are the same size, and `focal` is in their pixels.
+    """The things in the picture. `rgb` and `depth` are the same size, and `focal` is in their pixels.
 
     A block with something standing on it only shows its sides. It's where it was last
     seen, if that fits; or else right under whatever stands on it.
@@ -74,39 +74,60 @@ def find_blocks(
     points = deproject(depth, camera, focal)
     hue, saturation, value = hue_saturation_value(rgb)
     solid = (depth > 0) & (saturation > 0.5) & (value > 0.06) & (points[..., 2] > field.top + 0.1 * field.size)
-    off = np.stack([np.abs((hue - HUES[name] + 180) % 360 - 180) for name in names])
+    off = np.stack([np.abs((hue - HUES[field.kinds[name].colour] + 180) % 360 - 180) for name in names])
     nearest = np.where(off.min(axis=0) < 35, off.argmin(axis=0), -1)
 
     seen: Scene = {}
-    covered: list[tuple[str, float, float, float]] = []
+    covered: list[Thing] = []
     for i, name in enumerate(names):
         mask = solid & (nearest == i)
-        spots = points[mask]
-        if len(spots) < MIN_PIXELS:
+        if mask.sum() < MIN_PIXELS:
             continue
+        lump = biggest_lump(points[mask])
+        spots, range_ = points[mask][lump], depth[mask][lump]
+        kind = field.kinds[name]
         top = float(np.percentile(spots[:, 2], 95))
-        face = spots[spots[:, 2] > top - 0.12 * field.size]
-        area = float(np.sum((depth[mask][spots[:, 2] > top - 0.12 * field.size] / focal) ** 2))
-        if area > 0.6 * field.size**2:
-            x, y, yaw = fit_square(face[:, :2])
-            seen[name] = Block(name, x, y, field.snap(float(np.median(face[:, 2])) - field.size / 2), yaw)
+        upper = spots[:, 2] > top - (0.12 * field.size if kind.flat else kind.height / 2)
+        area = float(np.sum((range_[upper] / focal) ** 2))
+        if kind.flat and area < 0.5 * kind.width**2:
+            covered.append(field.thing(name, float(np.median(spots[:, 0])), float(np.median(spots[:, 1])), top - kind.height / 2))
         else:
-            covered.append((name, float(np.median(spots[:, 0])), float(np.median(spots[:, 1])), top - field.size / 2))
-    return seen | place_covered(covered, seen, field, remembered or {})
+            x, y, yaw = fit_square(spots[upper][:, :2])
+            seen[name] = field.thing(name, x, y, (float(np.median(spots[upper][:, 2])) if kind.flat else top) - kind.height / 2, yaw)
+    return level_off(seen | place_covered(covered, seen, remembered or {}), field)
 
 
-def place_covered(covered: list[tuple[str, float, float, float]], seen: Scene, field: Field, remembered: Scene) -> Scene:
-    """Work out where each block is whose top can't be seen, from what little shows of it."""
+def biggest_lump(spots: np.ndarray, cell: float = 12.0) -> np.ndarray:
+    """Which points belong to the biggest patch on the map; the rest are gleams and edges of other things."""
+    cells, where, counts = np.unique(np.floor(spots[:, :2] / cell).astype(int), axis=0, return_inverse=True, return_counts=True)
+    left = {tuple(c): i for i, c in enumerate(cells)}
+    best: list[int] = []
+    while left:
+        edge = [next(iter(left))]
+        patch = [left.pop(edge[0])]
+        while edge:
+            x, y = edge.pop()
+            for near in [(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)]:
+                if near in left:
+                    patch.append(left.pop(near))
+                    edge.append(near)
+        if counts[patch].sum() > counts[best].sum():
+            best = patch
+    return np.isin(where.reshape(-1), best)
+
+
+def place_covered(covered: list[Thing], seen: Scene, remembered: Scene) -> Scene:
+    """Work out where each thing is whose top can't be seen, from what little shows of it."""
     out: Scene = {}
-    for name, x, y, z in covered:
-        over = [b for b in seen.values() if b.z > z + field.size / 2 and math.hypot(b.x - x, b.y - y) < 1.5 * field.size]
+    for glimpse in covered:
+        over = [t for t in seen.values() if t.bottom > glimpse.z and apart(t, glimpse) < 1.5 * glimpse.width]
         if over:
-            roof = min(over, key=lambda b: math.hypot(b.x - x, b.y - y))
-            was = remembered.get(name)
-            if was and field.level(was.z) == field.level(z) and math.hypot(was.x - x, was.y - y) < 0.75 * field.size:
-                out[name] = was
+            was = remembered.get(glimpse.name)
+            if was and abs(was.z - glimpse.z) < 10 and apart(was, glimpse) < 0.75 * glimpse.width:
+                out[glimpse.name] = was
             else:
-                out[name] = Block(name, roof.x, roof.y, field.z(field.level(z)), roof.yaw)
+                roof = min(over, key=lambda t: apart(t, glimpse))
+                out[glimpse.name] = replace(glimpse, x=roof.x, y=roof.y, yaw=roof.yaw)
     return out
 
 

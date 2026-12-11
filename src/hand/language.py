@@ -1,7 +1,7 @@
 """Plain sentences to goals, with no AI model and no internet: English, and some Chinese.
 
 It knows a few dozen ways of asking. For anything else, let a chatbot do the
-thinking: it can send `run` a goal of its own (see simon.goals).
+thinking: it can send `run` a goal of its own (see hand.goals).
 """
 
 from __future__ import annotations
@@ -9,34 +9,48 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from simon.errors import UnknownSentenceError
-from simon.goals import Step
-from simon.scene import Field, Scene
+from hand.errors import UnknownSentenceError
+from hand.goals import Step
+from hand.scene import Field, Scene
 
-# "Simon says", what speech-to-text makes of it on a noisy day, and the Chinese name of the game.
-MAGIC = re.compile(r"\b(?:s[ai][iy]?mon['’]?s?|salmon|simone)[\s,:]+(?:says?|said|sez|size)\b|(?:老师|西蒙|simon)\s*[说說]", re.I)
+# The magic word, in a few languages.
+MAGIC = re.compile(
+    r"[\s,，]*(?:\b(?:please|pleas|pls|plz|por favor|s['’]il (?:vous|te) pla[iî]t|bitte|per favore)\b|[请請]问?|麻[烦煩]你?|拜[托託]你?|お願いします|ください|제발)[\s,，]*",
+    re.I,
+)
 
 _CHINESE = [
-    ("红绿灯|交通灯", " traffic light "), ("彩虹", " rainbow "), ("金字塔", " pyramid "), ("红色|红", " red "), ("黄色|黄", " yellow "),
-    ("绿色|绿", " green "), ("蓝色|蓝", " blue "), ("所有|全部|四个|每个", " all "), ("除了", " except "), ("其他|其余|剩下", " rest "),
+    ("垃圾桶|垃圾箱", "桶"), ("红绿灯|交通灯", " traffic light "), ("橙子|橘子|桔子", " orange "), ("李子|葡萄|紫色|紫", " plum "), ("甜甜圈|粉色", " donut "),
+    ("易拉罐|汽水|可乐|饮料|罐子|罐", " soda "), ("水果", " fruits "), ("食物|吃的|零食", " food "), ("垃圾", " trash "), ("扔掉|丢掉|扔了", " throw away "), ("彩虹", " rainbow "), ("金字塔", " pyramid "), ("红色|红", " red "), ("黄色|黄", " yellow "),
+    ("绿色|绿", " green "), ("蓝色|蓝", " blue "), ("所有|全部|四个|每个|东西", " all "), ("除了", " except "), ("其他|其余|剩下", " rest "),
     ("然后|接着|之后", " then "), ("和|跟|与|、", " and "), ("叠|摞|堆|塔", " stack "), ("排成|一排|一行|一列", " line "),
     ("交换|对调|互换", " swap "), ("拆|推倒|分开|散开", " take apart "), ("挥手|招手|打招呼", " wave "), ("点头", " nod "),
     ("摇头", " shake your head "), ("鞠躬", " bow "), ("跳舞|跳个舞", " dance "), ("指", " point at "), ("别动|不许动|不要动|站住", " freeze "),
-    ("收拾|打扫|清理", " tidy up "), ("拿起|举起|抓起", " pick up "), ("积木|方块", " block "),
+    ("收拾|打扫|清理|整理", " tidy up "), ("拿起|举起|抓起", " pick up "), ("所有积木|积木", " blocks "), ("方块|块", " block "),
 ]
-_AT_BLOCK = r"(?:放|移|搬|摆|丢|扔|收)?(?:在|到|进)\s*(red|yellow|green|blue)\s*的?\s*(?:block)?\s*的?\s*"
+_AT_BLOCK = r"(?:放|移|搬|摆|丢|扔|收)?(?:在|到|进)\s*(red|yellow|green|blue|orange|plum|donut|soda)\s*的?\s*(?:blocks?)?\s*的?\s*"
 _CHINESE_PLACES = [
     (_AT_BLOCK + "(?:上面|上边|上|顶)", r" on \1 "), (_AT_BLOCK + "(?:左边|左面|左侧|左)", r" left of \1 "),
     (_AT_BLOCK + "(?:右边|右面|右侧|右)", r" right of \1 "), (_AT_BLOCK + "(?:前面|前边|前)", r" in front of \1 "),
     (_AT_BLOCK + "(?:后面|后边|后)", r" behind \1 "), (_AT_BLOCK + "(?:旁边|边上|旁)", r" next to \1 "),
-    ("(?:放|丢|扔|收)?(?:在|到|进)?\\s*(?:盒子|箱子|垃圾桶|桶|篮子)(?:里面|里)?", " in the bin "),
+    ("(?:放|丢|扔|收)?(?:在|到|进)?\\s*(?:盒子|箱子|桶)(?:里面|里)?", " in the bin "),
+    ("(?:放|丢|扔|收)?(?:在|到|进)?\\s*(?:果篮|篮子|篮|筐)(?:里面|里)?", " in the basket "),
     ("(?:放|移|搬)?(?:在|到|回)\\s*桌(?:子|面)?上?", " on the table "),
 ]
 
-_VERBS = "put|place|stack|build|make|move|wave|nod|bow|dance|point|pick|line|swap|tidy|clean|clear|throw|drop|knock|take|touch|shake"
+_VERBS = "put|place|stack|build|make|move|wave|nod|bow|dance|point|pick|line|swap|tidy|clean|clear|throw|drop|knock|take|touch|shake|toss|sort"
 _WORDS = [
     (r"on(?:to)? (?:the )?(?:table|desk|floor|ground)", "TABLE"),
-    (r"(?:in|into|inside|to) (?:the )?(?:bin|box|basket|trash|bucket|container)|away", "BIN"),
+    (r"(?:in|into|inside|to) (?:the )?(?:fruit )?(?:basket|bowl)", "basket"),
+    (r"(?:in|into|inside|to) (?:the )?(?:trash |rubbish |garbage )?(?:bin|box|bucket|container|trash|rubbish|garbage)(?: can)?|away", "bin"),
+    (r"fruits?", "@fruit"),
+    (r"food|snacks?", "@fruit+food"),
+    (r"trash|rubbish|garbage|litter|junk", "@trash"),
+    (r"blocks|cubes|bricks|toys", "@blocks"),
+    (r"oranges?", "orange"),
+    (r"plums?|grapes?|purple (?:one|thing)", "plum"),
+    (r"do(?:ugh)?nuts?", "donut"),
+    (r"sodas?|colas?|coke|(?:soda |tin )?cans?(?= (?:in|into|on|onto|next|away|to|left|right|behind|up)\b)|the can", "soda"),
     (r"(?:to |on )?(?:the )?left(?: side)? of", "left_of"),
     (r"(?:to |on )?(?:the )?right(?: side)? of", "right_of"),
     (r"in front of", "in_front_of"),
@@ -44,7 +58,7 @@ _WORDS = [
     (r"next to|beside|near|close to|alongside", "next_to"),
     (r"on top of|onto|on top|atop|over|above|upon|on", "on"),
     (r"except(?: for)?|but not|but|other than|apart from", "EXCEPT"),
-    (r"rest|others?|remaining", "REST"),
+    (r"(?:everything |all )?(?:else|of the rest|the rest|rest|the others?|others?|remaining)", "REST"),
     (r"everything|everyone|all|each", "ALL"),
     (r"and", "AND"),
 ]
@@ -63,11 +77,11 @@ class Order:
     """What was heard."""
 
     said: str
-    simon: bool  # did Simon say?
+    polite: bool  # was the magic word in it?
     steps: list[Step]
 
 
-def simon_said(sentence: str) -> bool:
+def said_please(sentence: str) -> bool:
     return bool(MAGIC.search(sentence))
 
 
@@ -83,10 +97,10 @@ def understand(sentence: str, scene: Scene, field: Field, names: list[str]) -> O
     steps = [step for c in clauses if c and (step := _clause(c, text, scene, field, names)) is not None]
     if not steps:
         raise UnknownSentenceError(
-            f"I don't know how to do {sentence.strip()!r} on my own. Try \"Simon says stack everything\". "
+            f"I don't know how to do {sentence.strip()!r} on my own. Try \"Please stack the blocks\". "
             'Chatbots: send {"command": "help"}, then plan it yourself with `goal` or `moves`.'
         )
-    return Order(sentence, simon_said(sentence), steps)
+    return Order(sentence, said_please(sentence), steps)
 
 
 def plain(sentence: str) -> str:
@@ -104,10 +118,10 @@ def _clause(clause: str, text: str, scene: Scene, field: Field, names: list[str]
     """One thing to do, or None if it means nothing to us."""
     if re.search(_FREEZE, clause):
         return []
-    tokens = _tokens(clause, names)
-    if "REST" in tokens:
-        rest = [n for n in names if not re.search(rf"\b{n}\b", text)]
-        tokens = [t for token in tokens for t in (rest if token == "REST" else [token])]
+    mentioned = _grouped(_tokens(text, names), names, field)
+    tokens = _grouped(_tokens(clause, names), names, field)
+    picked = "ALL" not in tokens and "REST" not in tokens  # did they say which things, one by one?
+    tokens = [t for token in tokens for t in ([n for n in names if n not in mentioned] if token == "REST" else [token])]
     blocks = _blocks(tokens, names)
 
     def has(pattern: str) -> bool:
@@ -119,25 +133,27 @@ def _clause(clause: str, text: str, scene: Scene, field: Field, names: list[str]
         return tower([n for n in ("green", "yellow", "red") if n in names])
     if has(r"\b(swap|switch|exchange|trade)\b") and len(blocks) == 2:
         a, b = (scene[n] for n in blocks)
-        return [["at", a.name, b.x, b.y, b.z], ["at", b.name, a.x, a.y, a.z]]
+        return [["at", a.name, b.x, b.y, b.bottom + a.height / 2], ["at", b.name, a.x, a.y, a.bottom + b.height / 2]]
     if has(r"take .*(apart|down)|unstack|knock|spread|separate|break .*(up|down)|flatten"):
         return [["on", n, "table"] for n in blocks or names]
-    if "BIN" in tokens or has(r"\b(tidy|clean|clear)\b"):
-        return [["in", n, "bin"] for n in blocks or names]
+    if any(box in tokens for box in field.boxes):
+        return _into_boxes(tokens, blocks or names, names, field)
+    if has(r"\b(tidy|clean|clear|sort)\b"):
+        return [["in", n, "basket" if field.kinds[n].group in ("fruit", "food") else "bin"] for n in blocks or names]
     relations = _relations(tokens, names)
     if relations:
         return relations
     if has(r"pyramid"):
         return pyramid([*blocks, *(n for n in names if n not in blocks)][:3], field)
     if has(r"rainbow|\b(line|row|lined)\b"):
-        return row(blocks or [n for n in ("red", "yellow", "green", "blue") if n in names], field)
+        return row(blocks or [n for n in field.group("blocks") if n in names], field)
     if "TABLE" in tokens and blocks:
         return [["on", n, "table"] for n in blocks]
     if has(r"\bbetween\b") and len(blocks) == 3:
         a, b = scene[blocks[1]], scene[blocks[2]]
         return [["at", blocks[0], (a.x + b.x) / 2, (a.y + b.y) / 2]]
     if has(r"stack|tower|pile|build|skyscraper"):
-        return _tower_of(clause, blocks, names)
+        return _tower_of(clause, blocks if picked else [n for n in blocks if n in field.group("blocks")], names)
     if len(blocks) == 1:
         return _one(clause, scene[blocks[0]] if blocks[0] in scene else None, blocks[0], field)
     return next(([[word]] for word, pattern in _GESTURES if re.search(pattern, clause)), None)
@@ -181,9 +197,13 @@ def tower(bottom_up: list[str]) -> Step:
 
 
 def row(names: list[str], field: Field) -> Step:
-    """Side by side, first one on the left."""
+    """Side by side, first one on the left, at most four to a row."""
     x, middle = sum(field.x) / 2, sum(field.y) / 2
-    return [["at", n, x, middle + (i - (len(names) - 1) / 2) * 90] for i, n in enumerate(names)]
+    rows = [names[i : i + 4] for i in range(0, len(names), 4)]
+    return [
+        ["at", n, x + (r - (len(rows) - 1) / 2) * 100, middle + (i - (len(some) - 1) / 2) * 90]
+        for r, some in enumerate(rows) for i, n in enumerate(some)
+    ]
 
 
 def pyramid(names: list[str], field: Field) -> Step:
@@ -194,8 +214,37 @@ def pyramid(names: list[str], field: Field) -> Step:
     ]
 
 
+def _into_boxes(tokens: list[str], things: list[str], names: list[str], field: Field) -> Step:
+    """`fruit in the basket and the soda in the bin`; with just one box, everything goes there."""
+    boxes = [token for token in tokens if token in field.boxes]
+    if len(boxes) == 1:
+        return [["in", n, boxes[0]] for n in things]
+    step: Step = []
+    subjects: list[str] = []
+    for token in tokens:
+        if token in names:
+            subjects.append(token)
+        elif token in field.boxes:
+            step, subjects = step + [["in", n, token] for n in subjects], []
+    return step
+
+
+def _grouped(tokens: list[str], names: list[str], field: Field) -> list[str]:
+    """Spell out groups such as `fruit` or `blocks`, unless it's just `the red and blue blocks`."""
+    out: list[str] = []
+    for i, token in enumerate(tokens):
+        if not token.startswith("@"):
+            out.append(token)
+            continue
+        members = [n for n in field.group(*token[1:].split("+")) if n in names]
+        said = tokens[: tokens.index("EXCEPT")] if "EXCEPT" in tokens[i:] else tokens
+        if not any(n in members for n in said):
+            out = [t for t in out if t != "ALL"] + members
+    return out
+
+
 def _tokens(clause: str, names: list[str]) -> list[str]:
-    """The words that matter, in order: block names, relations and groups."""
+    """The words that matter, in order: names, relations, groups and boxes."""
     patterns = [(re.compile(rf"\b(?:{p})\b"), token) for p, token in _WORDS] + [(re.compile(rf"\b{n}\b"), n) for n in names]
     tokens, at = [], 0
     while found := [(m.start(), -m.end(), token) for p, token in patterns if (m := p.search(clause, at))]:

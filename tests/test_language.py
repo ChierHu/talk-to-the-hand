@@ -1,19 +1,19 @@
 import pytest
 
-from simon.errors import UnknownSentenceError
-from simon.language import simon_said, understand
-from simon.scene import Block, Field
+from hand.errors import UnknownSentenceError
+from hand.language import said_please, understand
+from hand.scene import Thing, Field
 
 NAMES = ["red", "yellow", "green", "blue"]
 FIELD = Field()
 SCENE = {
-    "red": Block("red", 380, -150, 8), "yellow": Block("yellow", 450, 0, 8), "green": Block("green", 380, 110, 8), "blue": Block("blue", 520, -100, 8),
+    "red": Thing("red", 380, -150, 8), "yellow": Thing("yellow", 450, 0, 8), "green": Thing("green", 380, 110, 8), "blue": Thing("blue", 520, -100, 8),
 }
 LIGHT = [["on", "yellow", "green"], ["on", "red", "yellow"]]
 
 
 @pytest.mark.parametrize("sentence, step", [
-    ("Simon says build a traffic light", LIGHT),
+    ("Please build a traffic light", LIGHT),
     ("make a stop light", LIGHT),
     ("老师说 搭一个红绿灯", LIGHT),
     ("put the red block on the blue one", [["on", "red", "blue"]]),
@@ -47,7 +47,7 @@ LIGHT = [["on", "yellow", "green"], ["on", "red", "yellow"]]
     ("take a bow", [["bow"]]),
     ("don't move", []),
     ("freeze", []),
-    ("move red to the left", [["at", "red", 380, -240]]),
+    ("move red to the left", [["at", "red", 380, FIELD.y[0]]]),
 ])
 def test_one_step(sentence, step):
     assert understand(sentence, SCENE, FIELD, NAMES).steps == [step]
@@ -68,14 +68,49 @@ def test_line_up_goes_left_to_right():
     assert step[0][3] < step[1][3] < step[2][3]
 
 
-@pytest.mark.parametrize("sentence, said", [
-    ("Simon says wave", True), ("simon says, wave", True), ("Simon said wave", True), ("salmon says wave", True), ("老师说挥手", True),
-    ("wave", False), ("Simon wants you to wave", False), ("Simon didn't say wave", False),
+@pytest.mark.parametrize("sentence, polite", [
+    ("Please wave", True), ("wave, please!", True), ("Could you please wave?", True), ("pls wave", True), ("请挥手", True), ("麻烦你挥手", True),
+    ("Mueve la mano, por favor", True), ("wave", False), ("Simon says wave", False), ("I'm pleased to see you wave", False),
 ])
-def test_simon(sentence, said):
-    assert simon_said(sentence) is said
+def test_the_magic_word(sentence, polite):
+    assert said_please(sentence) is polite
+
+
+@pytest.mark.parametrize("sentence", ["Please stack everything", "stack everything, please", "Could you please stack everything?", "请, stack everything"])
+def test_the_magic_word_can_go_anywhere(sentence):
+    assert understand(sentence, SCENE, FIELD, NAMES).steps == understand("stack everything", SCENE, FIELD, NAMES).steps
+
+
+ALL = list(FIELD.kinds)
+TABLE = {n: FIELD.thing(n, 360 + 60 * (i % 4), -180 + 90 * (i // 4)) for i, n in enumerate(ALL)}
+FRUIT_IN = [["in", "orange", "basket"], ["in", "plum", "basket"]]
+
+
+@pytest.mark.parametrize("sentence, steps", [
+    ("put the fruit in the basket", [FRUIT_IN]),
+    ("put all the fruit into the fruit basket", [FRUIT_IN]),
+    ("put the fruit in the basket and the soda in the bin", [[*FRUIT_IN, ["in", "soda", "bin"]]]),
+    ("put the fruit in the basket and throw the soda in the bin", [FRUIT_IN, [["in", "soda", "bin"]]]),
+    ("put the fruit in the basket, throw away the trash, then stack the blocks", [
+        FRUIT_IN, [["in", "soda", "bin"]], [["on", "yellow", "red"], ["on", "green", "yellow"], ["on", "blue", "green"]]]),
+    ("put the donut in the basket and everything else in the bin", [[["in", "donut", "basket"], *(["in", n, "bin"] for n in ALL if n != "donut")]]),
+    ("put all the blocks except red in the bin", [[["in", n, "bin"] for n in ("yellow", "green", "blue")]]),
+    ("put the red and blue blocks in the bin", [[["in", "red", "bin"], ["in", "blue", "bin"]]]),
+    ("tidy up", [[["in", n, "basket" if n in ("orange", "plum", "donut") else "bin"] for n in ALL]]),
+    ("stack everything", [[["on", "yellow", "red"], ["on", "green", "yellow"], ["on", "blue", "green"]]]),
+    ("can you put the donut on the soda", [[["on", "donut", "soda"]]]),
+    ("put the can in the bin", [[["in", "soda", "bin"]]]),
+    ("put the orange on the red block", [[["on", "orange", "red"]]]),
+    ("put the orange to the left of the plum", [[["left_of", "orange", "plum"]]]),
+    ("pick up the doughnut", [[["held", "donut"]]]),
+    ("把水果放进篮子，把罐子扔进垃圾桶", [[*FRUIT_IN, ["in", "soda", "bin"]]]),
+    ("把甜甜圈放到红色上面", [[["on", "donut", "red"]]]),
+    ("把积木叠起来", [[["on", "yellow", "red"], ["on", "green", "yellow"], ["on", "blue", "green"]]]),
+])
+def test_a_table_full_of_things(sentence, steps):
+    assert understand(sentence, TABLE, FIELD, ALL).steps == steps
 
 
 def test_says_so_when_it_does_not_understand():
     with pytest.raises(UnknownSentenceError, match="Chatbots"):
-        understand("Simon says write me a poem", SCENE, FIELD, NAMES)
+        understand("Please write me a poem", SCENE, FIELD, NAMES)

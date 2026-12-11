@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from simon.kinematics import joints_for
-from simon.robot import LOOK_FROM
+from hand.kinematics import joints_for
+from hand.robot import LOOK_FROM
 
 _HOME = joints_for(LOOK_FROM)
 _FACE = [0.0, -25.0, -95.0, 0.0, 30.0, 0.0]  # sitting up, hand held out towards you

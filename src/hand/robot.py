@@ -14,27 +14,27 @@ from viam.components.camera import Camera
 from viam.components.gripper import Gripper
 from viam.services.motion import Motion
 
-from simon.errors import BlockedError, GraspFailedError
-from simon.kinematics import Path, Tip, arch, joints_for, points_down, square_yaw, swing, tip_at
-from simon.scene import Block, Field, Scene, apart, fill_in
-from simon.vision import CameraPose, depth_from_viam, find_blocks
+from hand.errors import BlockedError, GraspFailedError
+from hand.kinematics import Path, Tip, arch, joints_for, points_down, square_yaw, swing, tip_at
+from hand.scene import Field, Scene, Thing, apart, fill_in
+from hand.vision import CameraPose, depth_from_viam, find_things
 
 LOOK_FROM = Tip(395.0, 0.0, 325.0)  # the whole table is in the wrist camera's view from here
-ELSEWHERE = (Tip(500.0, 0.0, 325.0), Tip(340.0, 210.0, 325.0), Tip(340.0, -210.0, 325.0), Tip(300.0, 0.0, 325.0))  # where else to look for a lost block
-OPEN, AJAR = 100, 62  # how far the jaws open, in percent: all the way, and just enough for one block
+ELSEWHERE = (Tip(500.0, 0.0, 325.0), Tip(340.0, 210.0, 325.0), Tip(340.0, -210.0, 325.0), Tip(300.0, 0.0, 325.0))  # where else to look for what is missing
+OPEN, SPAN = 100, 85.0  # the jaws all the way open, in percent and in mm
 CLEARANCE = 25.0  # mm between what the gripper carries and the tallest thing it passes over
 
 
 class Robot:
     def __init__(
-        self, arm: Arm, gripper: Gripper, camera: Camera, motion: Motion, field: Field, blocks: list[str],
+        self, arm: Arm, gripper: Gripper, camera: Camera, motion: Motion, field: Field,
         speed: float = 550.0, joint_speed: float = 130.0,
     ):
         self.arm, self.gripper, self.camera, self.motion = arm, gripper, camera, motion
-        self.field, self.blocks = field, blocks
+        self.field, self.names = field, list(field.kinds)
         self.speed, self.joint_speed = speed, joint_speed
         self.lens_offset = 0.0  # mm; how far wrong the robot is about where its camera sits
-        self.memory: Scene = {}  # where each block was last seen or put
+        self.memory: Scene = {}  # where each thing was last seen or put
 
     # Moving
 
@@ -75,6 +75,12 @@ class Robot:
         here = tip_at(joints) if points_down(joints) else LOOK_FROM
         await self.go(tip, over=max(here.z, tip.z))
 
+    async def back_off(self) -> None:
+        """Let go and go straight up, away from whatever is in the way."""
+        await self.jaws(OPEN)
+        here = tip_at(await self.joints())
+        await self.go(here.at(z=here.z + 80))
+
     async def gesture(self, poses: list[list[float]], joint_speed: float | None = None) -> None:
         here = await self.joints()
         await self.follow(swing(here, poses, joint_speed or self.joint_speed))
@@ -86,19 +92,19 @@ class Robot:
     # Seeing
 
     async def look(self) -> Scene:
-        """Go where the whole table is in view and find the blocks; if any is missing, look around for it."""
+        """Go where the whole table is in view and find everything; if anything is missing, look around for it."""
         await self.home()
-        scene = fill_in(await self.see(), self.memory, self.blocks, self.field)
+        scene = fill_in(await self.see(), self.memory, self.names, self.field)
         for spot in ELSEWHERE:
-            if len(scene) == len(self.blocks):
+            if len(scene) == len(self.names):
                 break
             await self.go(spot, over=spot.z)
-            scene = fill_in(await self.see() | scene, self.memory, self.blocks, self.field)
+            scene = fill_in(await self.see() | scene, self.memory, self.names, self.field)
         self.memory = scene
         return scene
 
     async def see(self) -> Scene:
-        """The blocks in view of the camera right now."""
+        """The things in view of the camera right now."""
         images, _ = await self.camera.get_images()
         colour = next(i for i in images if "depth" not in i.name)
         depth = depth_from_viam(next(i for i in images if "depth" in i.name).data)
@@ -108,57 +114,57 @@ class Robot:
         rgb = np.asarray(picture.resize((depth.shape[1], depth.shape[0]), Image.Resampling.BOX))
         pose = CameraPose.from_viam((await self.motion.get_pose(self.camera.name, "world")).pose)
         pose.at[0] += self.lens_offset
-        return find_blocks(rgb, depth, pose, focal, self.blocks, self.field, self.memory)
+        return find_things(rgb, depth, pose, focal, self.names, self.field, self.memory)
 
     # Handling
 
-    async def pick(self, block: Block, scene: Scene) -> None:
-        """Take hold of a block and lift it clear."""
-        grip = self.grip(block, scene)
-        await self.jaws(AJAR if self.crowded(block, scene) else OPEN)
+    async def pick(self, thing: Thing, scene: Scene) -> None:
+        """Take hold of something and lift it clear."""
+        grip = self.grip(thing, scene)
+        await self.jaws(ajar(thing.width) if self.crowded(thing, scene) else OPEN)
         await self.go(grip, over=self.tallest(scene) + CLEARANCE + 15)
         if not await self.close():
             await self.jaws(OPEN)
             await self.go(grip.at(z=grip.z + 60))
-            raise GraspFailedError(f"closed on nothing where the {block.name} block should be")
-        await self.go(grip.at(z=max(grip.z + 40, self.tallest(scene) + self.field.size / 2 + CLEARANCE)), speed=self.speed * 0.7)
+            raise GraspFailedError(f"closed on nothing where the {thing.name} should be")
+        await self.go(grip.at(z=max(grip.z + 40, self.tallest(scene) + thing.height / 2 + CLEARANCE)), speed=self.speed * 0.7)
         if not await self.holding():
-            raise GraspFailedError(f"dropped the {block.name} block")
+            raise GraspFailedError(f"dropped the {thing.name}")
 
-    async def place(self, x: float, y: float, z: float, yaw: float, scene: Scene) -> None:
-        """Put down what the gripper holds, with its middle at (x, y, z). `scene` is everything else."""
+    async def place(self, thing: Thing, scene: Scene) -> None:
+        """Put what the gripper holds where `thing` says. `scene` is everything else."""
         here = tip_at(await self.joints())
-        down = Tip(x, y, z + 2.0, self.jaw_yaw(Block("", x, y, z, yaw), scene, here.yaw))
-        await self.go(down, over=self.tallest(scene) + self.field.size / 2 + CLEARANCE, speed=self.speed * 0.8)
-        await self.jaws(AJAR)
+        down = Tip(thing.x, thing.y, thing.z + 2.0, self.jaw_yaw(thing, scene, here.yaw))
+        await self.go(down, over=self.tallest(scene) + thing.height / 2 + CLEARANCE, speed=self.speed * 0.8)
+        await self.jaws(ajar(thing.width))
         await self.go(down.at(z=down.z + 60))
 
     def tallest(self, scene: Scene) -> float:
         """The top of the highest thing in the way."""
-        return max([self.field.top + self.field.bin.height, *(b.z + self.field.size / 2 for b in scene.values())])
+        return max([self.field.top + max(box.height for box in self.field.boxes.values()), *(t.top for t in scene.values())])
 
-    def crowded(self, block: Block, scene: Scene) -> bool:
-        return any(b.name != block.name and apart(b, block) < 3 * self.field.size for b in scene.values())
+    def crowded(self, thing: Thing, scene: Scene) -> bool:
+        return any(b.name != thing.name and apart(b, thing) < 3 * self.field.size for b in scene.values())
 
-    def grip(self, block: Block, scene: Scene) -> Tip:
-        """Fingertips around the block, jaws square to it."""
-        return Tip(block.x, block.y, block.z, self.jaw_yaw(block, scene))
+    def grip(self, thing: Thing, scene: Scene) -> Tip:
+        """Fingertips around it, jaws square to it."""
+        return Tip(thing.x, thing.y, thing.z, self.jaw_yaw(thing, scene))
 
-    def jaw_yaw(self, block: Block, scene: Scene, near: float = 0.0) -> float:
-        """Of the two ways to hold a block squarely, the one with more room for the jaws, or else the one closer to `near`."""
+    def jaw_yaw(self, thing: Thing, scene: Scene, near: float = 0.0) -> float:
+        """Of the two ways to hold something squarely, the one with more room for the jaws, or else the one closer to `near`."""
 
         def in_the_way(yaw: float) -> float:
             jaw = np.array([-np.sin(np.radians(yaw)), np.cos(np.radians(yaw))])
             hits = [0.0]
             for other in scene.values():
-                way = np.array([other.x - block.x, other.y - block.y])
+                way = np.array([other.x - thing.x, other.y - thing.y])
                 far = float(np.hypot(*way))
-                if other.name != block.name and 1.0 < far < 3 * self.field.size and other.z > block.z - self.field.size / 2:
+                if other.name != thing.name and 1.0 < far < 3 * self.field.size and other.top > thing.z:
                     hits.append(abs(float(way @ jaw)) / far)
             return max(hits)
 
-        square = square_yaw(block.yaw, near)
-        return min((square, square_yaw(block.yaw + 90, near + 90), square_yaw(block.yaw + 90, near - 90)),
+        square = square_yaw(thing.yaw, near)
+        return min((square, square_yaw(thing.yaw + 90, near + 90), square_yaw(thing.yaw + 90, near - 90)),
                    key=lambda yaw: (round(in_the_way(yaw), 1), abs(yaw - near)))
 
     async def holding(self) -> bool:
@@ -188,3 +194,8 @@ class Robot:
             if abs(now - last) < 1.5:
                 return
             last = now
+
+
+def ajar(width: float) -> float:
+    """How far to open the jaws, in percent, for something that wide to just fit."""
+    return min(OPEN, OPEN * (width + 13) / SPAN)

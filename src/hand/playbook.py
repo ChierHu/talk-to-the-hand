@@ -10,8 +10,8 @@ import json
 import re
 from pathlib import Path
 
-from simon.errors import UnknownSentenceError
-from simon.language import plain
+from hand.errors import UnknownSentenceError
+from hand.language import plain
 
 
 class Playbook:

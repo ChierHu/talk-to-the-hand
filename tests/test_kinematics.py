@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from simon.errors import OutOfReachError
-from simon.kinematics import Tip, arch, joints_for, square_yaw, swing, tip_at, unwind, wrap
+from hand.errors import OutOfReachError
+from hand.kinematics import Tip, arch, joints_for, square_yaw, swing, tip_at, unwind, wrap
 
 
 @pytest.mark.parametrize("tip", [Tip(400, 0, 100), Tip(300, -200, 20, 35), Tip(520, 180, 200, -80)])
