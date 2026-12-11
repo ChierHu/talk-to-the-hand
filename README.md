@@ -220,9 +220,31 @@ The robot only knows what its wrist camera shows it. The referee only knows wher
 | `I can't see the green` | It has rolled out of reach. Send `{"command": "reset"}` |
 | The cloud machine has gone offline | It stops after an hour without moving. Start the simulation again |
 
+## Architecture
+
+Four layers. The aim is that only the bottom one knows which robot it is, and that it learns that from Viam, not from code.
+
+| Layer | What it does | Robot-specific? |
+| :-- | :-- | :-- |
+| 🧠 **Brain** | Any model or coding agent: looks, plans, acts, reads the verdict, tries again | No |
+| 🧰 **Tools** | `look`, `pick`, `put`, `reach`, `jaws`, `run`, `reset`: one DoCommand API on any Viam machine | No |
+| ⚖️ **Referee** | Checks facts such as "egg in bin" against the physics engine | Simulation only: on a real robot the brain checks with the cameras |
+| 🦾 **Body** | Turns a move into arm motion and pictures into objects | **Partly, today** (below) |
+
+Where the body is still tied to this cell, and how each tie comes off:
+
+| Tied to | Today | General version |
+| :-- | :-- | :-- |
+| the arm | inverse kinematics written for the xArm 6 ([`kinematics.py`](src/hand/kinematics.py)) | Viam's motion service, which plans for any arm Viam knows: xArm, UR, Lite6, Franka |
+| the camera | where it sits on the wrist and how it looks down | Viam's frame system and the camera's own intrinsics |
+| the table | its height and the boxes' places, in [`scene.py`](src/hand/scene.py) | found from depth, or read from the config |
+| the things | colours for the ones it knows, sizes for the rest | the model names what it sees; sizes come from depth |
+
+The brain, the tools and the referee already work this way. The body's ties are the next job.
+
 ## Make it yours
 
-It's a Viam module, `hackathons:talk-to-the-hand`, and it works the arm, gripper, camera and motion service through Viam's ordinary APIs. Only the referee knows it's in a simulation.
+It's a Viam module, `hackathons:talk-to-the-hand`, and it works the arm, gripper and camera through Viam's ordinary APIs. Only the referee knows it's in a simulation, and only the inverse kinematics knows it's an xArm 6 (see [Architecture](#architecture)).
 
 | To change | Edit |
 | :-- | :-- |
