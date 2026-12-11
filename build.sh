@@ -1,6 +1,7 @@
 #!/bin/sh
 # Bundle the module into one executable (dist/main) and the archive the
-# registry takes (dist/archive.tar.gz). Run ./setup.sh first.
+# registry takes (dist/archive.tar.gz), along with the simulated robot (cell/).
+# Run ./setup.sh first.
 cd `dirname $0`
 
 VENV_NAME="venv"
@@ -10,6 +11,8 @@ if ! $PYTHON -m pip install pyinstaller -Uqq; then
     exit 1
 fi
 
+./cell/fetch_meshes.sh || exit 1
+
 $PYTHON -m PyInstaller --onefile --collect-all viam --hidden-import="googleapiclient" src/main.py
 
-tar -czvf dist/archive.tar.gz meta.json ./dist/main
+tar -czvf dist/archive.tar.gz meta.json ./dist/main ./cell
