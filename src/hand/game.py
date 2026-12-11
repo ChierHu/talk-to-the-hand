@@ -15,6 +15,7 @@ from viam.components.generic import Generic
 from viam.logging import getLogger
 
 from hand.errors import BlockedError, EmptyHandedError, GaveUpError, GraspFailedError, NotSeenError, UnknownSentenceError
+from hand.fetch import plan_fetch
 from hand.gestures import GESTURE_POSES
 from hand.goals import Step, is_gesture, judge, read_goal, worst_move
 from hand.kinematics import Tip, square_yaw, tip_at
@@ -58,7 +59,7 @@ MAX_MISSES = 4
 CLUTTER = {
     "egg": (44, 56), "water-bottle": (56, 140), "glass": (62, 90),
     # scanned from a real one (Google Scanned Objects): a prop of the things scene
-    "mug": (54, 81),
+    "mug": (72, 108),
 }
 SCANNED = {"mug"}
 
@@ -187,7 +188,11 @@ class Game:
         await self.put_down()
         self.note(f"Heard {said!r}")
         if not planned and not steps:
-            steps = self.meaning(said, await self.robot.look())
+            scene = await self.robot.look()
+            try:
+                steps = self.meaning(said, scene)
+            except UnknownSentenceError:
+                planned, steps = await self.fetch(said, scene)
         checks: list[dict] = []
         for move in planned:
             await self.make_move(move)
@@ -201,6 +206,17 @@ class Game:
         if result["passed"] and goal is not None and not planned:
             self.playbook.learn(said, goal)
         return result
+
+    async def fetch(self, said: str, scene: Scene) -> tuple[list, list[Step]]:
+        """'Put A in B' about things it was never taught: find them by size, then plan the moves itself."""
+        await self.robot.survey()
+        clutter = {name: self.met.get(name) or self.clutter[name] for name in [*self.out, *self.met]}
+        plan = plan_fetch(said, clutter, self.robot.objects, scene, self.field.top)
+        if plan is None:
+            raise UnknownSentenceError(said)
+        moves, goal = plan
+        self.note(f"Never taught this, so I went by size: {moves}")
+        return read_moves(moves, self.known, self.field), read_goal(goal, self.known)
 
     def meaning(self, said: str, scene: Scene) -> list[Step]:
         """What a sentence asks for, as the robot understands it or else as a chatbot once explained it."""

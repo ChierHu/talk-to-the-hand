@@ -2,76 +2,76 @@
   <asset>
     <texture type="2d" name="mug-tex" file="gso/mug/texture.png"/>
     <material name="mug-mat" texture="mug-tex" specular="0.3" shininess="0.3"/>
-    <mesh name="mug" file="gso/mug/model.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c0" file="gso/mug/model_collision_0.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c1" file="gso/mug/model_collision_1.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c2" file="gso/mug/model_collision_10.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c3" file="gso/mug/model_collision_11.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c4" file="gso/mug/model_collision_12.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c5" file="gso/mug/model_collision_13.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c6" file="gso/mug/model_collision_14.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c7" file="gso/mug/model_collision_15.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c8" file="gso/mug/model_collision_16.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c9" file="gso/mug/model_collision_17.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c10" file="gso/mug/model_collision_18.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c11" file="gso/mug/model_collision_19.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c12" file="gso/mug/model_collision_2.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c13" file="gso/mug/model_collision_20.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c14" file="gso/mug/model_collision_21.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c15" file="gso/mug/model_collision_22.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c16" file="gso/mug/model_collision_23.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c17" file="gso/mug/model_collision_24.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c18" file="gso/mug/model_collision_25.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c19" file="gso/mug/model_collision_26.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c20" file="gso/mug/model_collision_27.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c21" file="gso/mug/model_collision_28.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c22" file="gso/mug/model_collision_29.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c23" file="gso/mug/model_collision_3.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c24" file="gso/mug/model_collision_30.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c25" file="gso/mug/model_collision_31.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c26" file="gso/mug/model_collision_4.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c27" file="gso/mug/model_collision_5.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c28" file="gso/mug/model_collision_6.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c29" file="gso/mug/model_collision_7.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c30" file="gso/mug/model_collision_8.obj" scale="0.6 0.6 0.6"/>
-    <mesh name="mug-c31" file="gso/mug/model_collision_9.obj" scale="0.6 0.6 0.6"/>
+    <mesh name="mug" file="gso/mug/model.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c0" file="gso/mug/model_collision_0.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c1" file="gso/mug/model_collision_1.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c2" file="gso/mug/model_collision_10.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c3" file="gso/mug/model_collision_11.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c4" file="gso/mug/model_collision_12.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c5" file="gso/mug/model_collision_13.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c6" file="gso/mug/model_collision_14.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c7" file="gso/mug/model_collision_15.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c8" file="gso/mug/model_collision_16.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c9" file="gso/mug/model_collision_17.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c10" file="gso/mug/model_collision_18.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c11" file="gso/mug/model_collision_19.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c12" file="gso/mug/model_collision_2.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c13" file="gso/mug/model_collision_20.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c14" file="gso/mug/model_collision_21.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c15" file="gso/mug/model_collision_22.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c16" file="gso/mug/model_collision_23.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c17" file="gso/mug/model_collision_24.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c18" file="gso/mug/model_collision_25.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c19" file="gso/mug/model_collision_26.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c20" file="gso/mug/model_collision_27.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c21" file="gso/mug/model_collision_28.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c22" file="gso/mug/model_collision_29.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c23" file="gso/mug/model_collision_3.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c24" file="gso/mug/model_collision_30.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c25" file="gso/mug/model_collision_31.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c26" file="gso/mug/model_collision_4.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c27" file="gso/mug/model_collision_5.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c28" file="gso/mug/model_collision_6.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c29" file="gso/mug/model_collision_7.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c30" file="gso/mug/model_collision_8.obj" scale="0.8 0.8 0.8"/>
+    <mesh name="mug-c31" file="gso/mug/model_collision_9.obj" scale="0.8 0.8 0.8"/>
   </asset>
   <worldbody>
-    <body name="mug" pos="-0.150 1.35 -0.7065">
+    <body name="mug" pos="-0.150 1.35 -0.6930">
       <freejoint/>
-      <geom type="mesh" mesh="mug" material="mug-mat" pos="-0.00006 0.00069 -0.04046" contype="0" conaffinity="0" group="2" mass="0"/>
-      <geom type="mesh" mesh="mug-c0" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c1" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c2" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c3" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c4" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c5" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c6" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c7" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c8" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c9" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c10" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c11" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c12" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c13" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c14" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c15" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c16" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c17" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c18" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c19" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c20" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c21" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c22" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c23" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c24" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c25" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c26" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c27" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c28" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c29" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c30" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
-      <geom type="mesh" mesh="mug-c31" pos="-0.00006 0.00069 -0.04046" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug" material="mug-mat" pos="-0.00007 0.00091 -0.05395" contype="0" conaffinity="0" group="2" mass="0"/>
+      <geom type="mesh" mesh="mug-c0" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c1" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c2" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c3" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c4" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c5" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c6" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c7" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c8" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c9" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c10" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c11" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c12" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c13" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c14" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c15" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c16" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c17" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c18" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c19" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c20" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c21" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c22" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c23" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c24" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c25" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c26" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c27" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c28" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c29" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c30" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
+      <geom type="mesh" mesh="mug-c31" pos="-0.00007 0.00091 -0.05395" group="3" rgba="0 0 0 0" friction="1.2 0.01 0.001" mass="0.00250"/>
     </body>
   </worldbody>
 </mujoco>
