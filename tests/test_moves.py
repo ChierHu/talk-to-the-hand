@@ -36,3 +36,7 @@ def test_refuses_nonsense(move):
 def test_refuses_to_go_through_the_table(move):
     with pytest.raises(BadGoalError, match="table"):
         read(move)
+
+
+def test_picks_up_whatever_stands_at_a_spot():
+    assert read_moves([["pick", 450, -100], ["put", 400, 50]], NAMES, FIELD) == [["pick", 450.0, -100.0], ["put", 400.0, 50.0]]

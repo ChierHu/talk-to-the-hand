@@ -1,0 +1,9 @@
+{
+  "lighting": {
+    "lights": [{"type": "directional", "direction": [0.6, 0.2, -0.5], "position": [-1.2, -0.4, 1.2], "color": [0.32, 0.3, 0.42]}],
+    "headlight": 0.12,
+    "skybox": [[0.12, 0.13, 0.2], [0.2, 0.2, 0.28]]
+  },
+  "table_texture": "wood.png",
+  "wall_texture": "room.png"
+}

@@ -53,9 +53,18 @@ STILL = 2.0  # mm; nothing is ever more still than this
 MAX_MISSES = 4
 
 
+# Everyday clutter: on every new table a few of these turn up where the robot has never seen them.
+# It knows nothing about them but their names, which are for the referee: a big model has to make them out.
+CLUTTER = {"cup": (64, 80), "pill-bottle": (36, 62), "egg": (44, 56), "salt": (38, 78), "tape": (62, 24), "sponge": (72, 28)}
+CLUTTER_SPOTS = [(620.0, y) for y in (-250.0, -165.0, -80.0, 5.0, 90.0, 175.0)]
+PARKED = (-150.0, 900.0)  # off the table, on the floor, out of sight
+
+
 class Game:
-    def __init__(self, robot: Robot, world: Generic, field: Field, playbook: Playbook | None = None):
+    def __init__(self, robot: Robot, world: Generic, field: Field, playbook: Playbook | None = None, clutter: dict | None = None):
         self.robot, self.world, self.field, self.names = robot, world, field, list(field.kinds)
+        self.clutter = CLUTTER if clutter is None else clutter  # name: (width, height), in mm
+        self.out: list[str] = []  # the clutter on the table now
         self.playbook = playbook or Playbook()
         self.diary: list[str] = []  # what the robot has been up to this round
         self.moves = self.misses = 0
@@ -73,11 +82,12 @@ class Game:
     async def truth(self) -> Scene:
         """Where everything really is."""
         out: Scene = {}
-        for name in self.names:
+        for name in [*self.names, *self.out]:
             pose = (await self.world.do_command({"command": "get_prop_pose", "prop": name}))["pose"]
             x, y, z = (1000 * v for v in pose["position"])
             w, _, _, k = pose["orientation_wxyz"]
-            out[name] = self.field.thing(name, x, y, z, math.degrees(2 * math.atan2(k, w)))
+            yaw = math.degrees(2 * math.atan2(k, w))
+            out[name] = self.field.thing(name, x, y, z, yaw) if name in self.names else Thing(name, x, y, z, yaw, *self.clutter[name], False)
         return out
 
     async def put(self, thing: Thing) -> None:
@@ -111,6 +121,14 @@ class Game:
             await self.put(replace(thing, x=ASIDE[0], y=ASIDE[1] + 85 * i))
         for thing in table.values():
             await self.put(thing)
+        rng = random.Random(self.seed)
+        self.out = sorted(rng.sample(sorted(self.clutter), min(3, len(self.clutter))))
+        spots = rng.sample(CLUTTER_SPOTS, len(self.out))
+        for i, name in enumerate(sorted(self.clutter)):
+            width, height = self.clutter[name]
+            x, y = spots[self.out.index(name)] if name in self.out else (PARKED[0] + 90 * i, PARKED[1])
+            z = self.field.top + height / 2 if name in self.out else -750 + height / 2
+            await self.put(Thing(name, x, y, z, rng.uniform(-30, 30), width, height, False))
         await self.robot.jaws(OPEN)
         await self.settled()
         return self.seed
@@ -140,8 +158,8 @@ class Game:
         before = await self.truth()
         if not said_please(said) or (goal is None and moves is None and wants_nothing(said)):
             return await self.hold_still(said, before)
-        planned = read_moves(moves, self.names, self.field) if moves is not None else []
-        steps = read_goal(goal, self.names) if goal is not None else []
+        planned = read_moves(moves, [*self.names, *self.out], self.field) if moves is not None else []
+        steps = read_goal(goal, [*self.names, *self.out]) if goal is not None else []
         await self.put_down()
         self.note(f"Heard {said!r}")
         if not planned and not steps:
@@ -151,8 +169,8 @@ class Game:
             await self.make_move(move)
         if planned:
             checks.append({"fact": "moves", "ok": True, "why": f"made all {len(planned)} moves"})
-        for step in steps:
-            checks += await self.perform(step, before)
+        for step in steps:  # after moves, the goal is only for the referee to check; otherwise, the robot makes it true
+            checks += judge(step, await self.settled(), before, self.field, await self.in_hand(await self.truth())) if planned else await self.perform(step, before)
         now = await self.settled()
         checks += [{"fact": f"{b.name} off the table", "ok": False, "why": f"{b.name} fell off the table"} for b in now.values() if off_table(b, self.field)]
         result = self.verdict(said, checks)
@@ -208,7 +226,16 @@ class Game:
             return
         self.note(" ".join(f"{part:.0f}" if isinstance(part, float) else part for part in move))
         robot, field = self.robot, self.field
-        if kind == "pick":
+        if kind == "pick" and not isinstance(rest[0], str):
+            scene = await robot.look()
+            near = [t for t in robot.objects if math.hypot(t.x - rest[0], t.y - rest[1]) < max(40.0, t.width)]
+            if not near:
+                raise NotSeenError(f"I can't see anything at {rest[0]:.0f}, {rest[1]:.0f}")
+            found = min(near, key=lambda t: math.hypot(t.x - rest[0], t.y - rest[1]))
+            self.came_from = next((t for t in scene.values() if math.hypot(t.x - found.x, t.y - found.y) < 25), found)
+            await robot.pick(self.came_from, scene)
+            self.moves += 1
+        elif kind == "pick":
             scene = await robot.look()
             if rest[0] not in scene:
                 raise NotSeenError(f"I can't see the {rest[0]}")
@@ -220,7 +247,8 @@ class Game:
                 raise EmptyHandedError(f"I'm not holding anything to {' '.join(str(part) for part in move)}")
             carried, self.came_from = self.where(self.came_from, rest), None
             await robot.place(carried, without(carried.name, robot.memory))
-            robot.memory[carried.name] = settle(carried, field)
+            if carried.name in self.names:
+                robot.memory[carried.name] = settle(carried, field)
         elif kind == "reach":
             await robot.reach(Tip(*rest))
         else:

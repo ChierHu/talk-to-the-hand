@@ -73,18 +73,18 @@ def find_things(
     """
     points = deproject(depth, camera, focal)
     hue, saturation, value = hue_saturation_value(rgb)
-    solid = (depth > 0) & (saturation > 0.5) & (value > 0.06) & (points[..., 2] > field.top + 0.1 * field.size) & ~box_walls(points, field)
+    solid = (depth > 0) & (saturation > 0.35) & (value > 0.06) & (points[..., 2] > field.top + 0.1 * field.size) & ~box_walls(points, field)
     off = np.stack([np.abs((hue - HUES[field.kinds[name].colour] + 180) % 360 - 180) for name in names])
     nearest = np.where(off.min(axis=0) < 35, off.argmin(axis=0), -1)
 
     seen: Scene = {}
     covered: list[Thing] = []
-    for i, name in enumerate(names):
-        mask = solid & (nearest == i)
-        if mask.sum() < MIN_PIXELS:
-            continue
-        lump = biggest_lump(points[mask])
-        spots, range_ = points[mask][lump], depth[mask][lump]
+    used = np.zeros(depth.shape, bool)
+
+    def place(name: str, where: np.ndarray) -> None:
+        """Where `name` is, from the pixels of it."""
+        used[where] = True
+        spots, range_ = points[where], depth[where]
         kind = field.kinds[name]
         top = float(np.percentile(spots[:, 2], 95))
         upper = spots[:, 2] > top - (0.12 * field.size if kind.flat else kind.height / 2)
@@ -94,7 +94,58 @@ def find_things(
         else:
             x, y, yaw = fit_square(spots[upper][:, :2])
             seen[name] = field.thing(name, x, y, (float(np.median(spots[upper][:, 2])) if kind.flat else top) - kind.height / 2, yaw)
+
+    for i, name in enumerate(names):
+        mask = solid & (nearest == i)
+        if mask.sum() < MIN_PIXELS:
+            continue
+        place(name, _pixels(mask, likeliest_lump(points[mask], field.kinds[name].height, field.top)))
+    # Light changes colours: bright sun washes blue out to nearly cyan, a warm lamp turns it grey.
+    # A lump nobody claimed is whichever missing thing it's closest in colour to.
+    missing = [i for i, name in enumerate(names) if name not in seen and all(c.name != name for c in covered)]
+    left = solid & ~used
+    while missing and left.sum() >= MIN_PIXELS:
+        lump = _pixels(left, biggest_lump(points[left]))
+        left &= ~lump
+        if lump.sum() < MIN_PIXELS:
+            continue
+        miss = {i: float(np.median(off[i][lump])) for i in missing}
+        best = min(miss, key=miss.get)
+        if miss[best] < 70:
+            place(names[best], lump)
+            missing.remove(best)
     return level_off(seen | place_covered(covered, seen, remembered or {}), field)
+
+
+def find_objects(rgb: np.ndarray, depth: np.ndarray, camera: CameraPose, focal: float, field: Field) -> list[Thing]:
+    """Whatever stands up from the table, known or not, by depth alone: for a big model to make out from the picture.
+
+    Each is named by its colour, as #1, #2..., biggest first; width is across its widest, height from the table.
+    """
+    points = deproject(depth, camera, focal)
+    up = (depth > 0) & (points[..., 2] > field.top + 8) & (points[..., 2] < field.top + 300) & ~box_walls(points, field)
+    if up.sum() < MIN_PIXELS:
+        return []
+    found = []
+    for lump in lumps(points[up], cell=8.0):
+        if lump.sum() < MIN_PIXELS:
+            continue
+        spots = points[up][lump]
+        x, y, _ = fit_square(spots[:, :2])
+        low, high = np.percentile(spots[:, :2], [2, 98], axis=0)
+        top = float(np.percentile(spots[:, 2], 97))
+        r, g, b = (int(v) for v in np.median(rgb[up][lump], axis=0))
+        bottom = min((field.top + box.floor for box in field.boxes.values() if max(abs(x - box.x), abs(y - box.y)) < box.inside / 2), default=field.top)
+        height = top - bottom
+        found.append(Thing(f"#{len(found) + 1} rgb({r},{g},{b})", x, y, bottom + height / 2, 0.0, float(max(high - low)), height, False))
+    return found
+
+
+def _pixels(mask: np.ndarray, chosen: np.ndarray) -> np.ndarray:
+    """The pixels of `mask` that `chosen` (one flag per pixel of `mask`) picks out."""
+    out = np.zeros(mask.shape, bool)
+    out[mask] = chosen
+    return out
 
 
 def box_walls(points: np.ndarray, field: Field) -> np.ndarray:
@@ -106,11 +157,11 @@ def box_walls(points: np.ndarray, field: Field) -> np.ndarray:
     return out
 
 
-def biggest_lump(spots: np.ndarray, cell: float = 12.0) -> np.ndarray:
-    """Which points belong to the biggest patch on the map; the rest are gleams and edges of other things."""
+def lumps(spots: np.ndarray, cell: float = 12.0) -> list[np.ndarray]:
+    """The patches the points make on the map, biggest first, as one flag per point."""
     cells, where, counts = np.unique(np.floor(spots[:, :2] / cell).astype(int), axis=0, return_inverse=True, return_counts=True)
     left = {tuple(c): i for i, c in enumerate(cells)}
-    best: list[int] = []
+    patches: list[list[int]] = []
     while left:
         edge = [next(iter(left))]
         patch = [left.pop(edge[0])]
@@ -120,9 +171,22 @@ def biggest_lump(spots: np.ndarray, cell: float = 12.0) -> np.ndarray:
                 if near in left:
                     patch.append(left.pop(near))
                     edge.append(near)
-        if counts[patch].sum() > counts[best].sum():
-            best = patch
-    return np.isin(where.reshape(-1), best)
+        patches.append(patch)
+    patches.sort(key=lambda patch: -counts[patch].sum())
+    return [np.isin(where.reshape(-1), patch) for patch in patches]
+
+
+def biggest_lump(spots: np.ndarray, cell: float = 12.0) -> np.ndarray:
+    """Which points belong to the biggest patch on the map; the rest are gleams and edges of other things."""
+    return lumps(spots, cell)[0]
+
+
+def likeliest_lump(spots: np.ndarray, height: float, top: float) -> np.ndarray:
+    """The biggest patch, unless another one is the right height and it isn't: two things of nearly one colour."""
+    found = [lump for lump in lumps(spots) if lump.sum() >= MIN_PIXELS] or [biggest_lump(spots)]
+    off = [abs(float(np.percentile(spots[lump, 2], 95)) - top - height) for lump in found]
+    best = min(range(len(found)), key=off.__getitem__)
+    return found[best] if off[0] > 25 and off[best] < 15 else found[0]
 
 
 def place_covered(covered: list[Thing], seen: Scene, remembered: Scene) -> Scene:

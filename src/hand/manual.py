@@ -46,6 +46,7 @@ def manual(field: Field, gremlins: dict[str, str], playbook: Playbook) -> dict:
         "moves": {
             "how": "For what a goal can't say, send `moves`, made in order; add a `goal` too and it is checked, and finished if need be, after them. `look` first.",
             '["pick", "plum"]': "take hold of it and lift it",
+            '["pick", 450, -100]': "take hold of whatever stands there, known or not: `look` lists everything on the table as `objects`, by colour, with its size",
             '["put", "blue"]': f"put it down on the blue block; {' and '.join(field.boxes)} work too",
             '["put", 450, -100]': "or on the table at x, y; add z for its middle, and yaw to turn it",
             '["reach", 450, -100, 60]': "fingertips to x, y, z (add yaw to turn the hand): up, over and down, or straight across if already at that z, which pushes whatever is there",

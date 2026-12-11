@@ -155,6 +155,10 @@ class SimJamTest(Generic, EasyResource):
                 for t in scene.values()
             },
             "not_seen": [name for name in self.game.names if name not in scene],
+            "objects": [
+                {"what": t.name, "x": round(t.x), "y": round(t.y), "top": round(t.top), "width": round(t.width), "height": round(t.height)}
+                for t in self.game.robot.objects
+            ],
         }
 
     async def eye(self) -> dict:
@@ -187,5 +191,8 @@ class SimJamTest(Generic, EasyResource):
         if cmd == "eye":
             return await self.eye()
         if cmd == "help":
-            return manual(self.game.field, GREMLINS, self.game.playbook)
+            return manual(self.game.field, GREMLINS, self.game.playbook) | {
+                "clutter": {name: {"width": w, "height": h} for name, (w, h) in self.game.clutter.items() if name in self.game.out},
+                "clutter_note": "Everyday things put out on this table at random. The robot has never seen them: find them in look's objects and the picture, pick them by x, y. Their names are for goals the referee checks.",
+            }
         raise ValueError(f"Unknown command {cmd!r}. Use reset, run, exam, status, look, eye or help.")

@@ -20,7 +20,7 @@ from hand.errors import BlockedError, GraspFailedError
 from hand.eye import Sight
 from hand.kinematics import Path, Tip, arch, joints_for, points_down, square_yaw, swing, tip_at
 from hand.scene import Field, Scene, Thing, apart, fill_in, in_box
-from hand.vision import CameraPose, depth_from_viam, find_things
+from hand.vision import CameraPose, depth_from_viam, find_objects, find_things
 
 LOOK_FROM = Tip(395.0, 0.0, 325.0)  # the whole table is in the wrist camera's view from here
 ELSEWHERE = (Tip(500.0, 0.0, 325.0), Tip(340.0, 210.0, 325.0), Tip(340.0, -210.0, 325.0), Tip(300.0, 0.0, 325.0))  # where else to look for what is missing
@@ -40,6 +40,7 @@ class Robot:
         self.lens_offset = 0.0  # mm; how far wrong the robot is about where its camera sits
         self.memory: Scene = {}  # where each thing was last seen or put
         self.sight: Sight | None = None  # the last look it took
+        self.objects: list[Thing] = []  # everything standing on the table at the last look, known or not
 
     # Moving
 
@@ -121,6 +122,7 @@ class Robot:
         pose = CameraPose.from_viam((await self.motion.get_pose(self.camera.name, "world")).pose)
         pose.at[0] += self.lens_offset
         things = find_things(rgb, depth, pose, focal, self.names, self.field, self.memory)
+        self.objects = find_objects(rgb, depth, pose, focal, self.field)
         self.sight = Sight.upright(picture, pose, focal * picture.width / depth.shape[1], things)
         return things
 
@@ -172,7 +174,7 @@ class Robot:
             return max(hits)
 
         ways = [square_yaw(thing.yaw, near), square_yaw(thing.yaw + 90, near + 90), square_yaw(thing.yaw + 90, near - 90)]
-        if self.field.kinds[thing.name].round:
+        if thing.name not in self.field.kinds or self.field.kinds[thing.name].round:  # something it doesn't know: any side will do
             ways = [near + turn for turn in range(-90, 90, 15)]
         return min(ways, key=lambda yaw: (self.into_wall(thing, yaw), round(in_the_way(yaw), 1), abs(yaw - near)))
 

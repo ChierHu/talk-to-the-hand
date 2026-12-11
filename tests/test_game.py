@@ -47,7 +47,7 @@ def test_laying_the_table_never_puts_one_thing_inside_another():
         game = Game(Robot(), world, FIELD)
         game.settled = lambda: asyncio.sleep(0)  # nothing to wait for
         await game.deal(seed)
-        assert all(FIELD.inside(x * 1000, y * 1000, 1) for x, y, _ in world.at.values())
+        assert all(FIELD.inside(x * 1000, y * 1000, 1) for name, (x, y, _) in world.at.items() if name in FIELD.kinds)
         return world.clashes
 
     clashes = {seed: found for seed in range(1000) if (found := asyncio.run(deal(seed)))}

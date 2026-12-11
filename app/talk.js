@@ -134,18 +134,17 @@ async function order({ label, ...command }) {
   const answer = bubble("busy", "…");
   try {
     const hand = await robot;
-    const round = hand.doCommand({ command: "run", ...command }, { timeoutMs: 1_000_000 });
-    let over = false;
-    const end = () => (over = true);
-    round.then(end, end);
-    while (!over) {
-      const { running, diary } = await hand.doCommand({ command: "status" });
-      if (running && !over && diary?.length > 1) write(answer, `${capital(diary.at(-1))}…`);
-      await peek(hand);
-      await Promise.race([round.then(end, end), sleep(600)]);
+    // The brain is a big model: it sees the picture, the map and the manual, and plans with the same few moves.
+    // Without a please there's nothing to plan: the robot refuses on its own.
+    const planned = command.goal || command.moves || command.command || command.gremlin || !POLITE.test(command.say);
+    let result = planned ? await play(hand, command, answer) : null;
+    for (let tries = 0; !planned && tries < 3 && !result?.passed; tries++) {
+      write(answer, tries ? "🧠 Trying another way…" : "🧠 Thinking…", $("brain").selectedOptions[0].textContent.slice(3));
+      const plan = await think(hand, command.say, result);
+      write(answer, `🧠 ${capital(plan.why ?? "here goes")}…`);
+      result = await play(hand, { ...command, goal: plan.goal, moves: plan.moves }, answer);
     }
-    await peek(hand);
-    verdict(answer, await round);
+    verdict(answer, result);
   } catch (error) {
     answer.classList.add("fail");
     write(answer, "Something broke", error.message);
@@ -154,6 +153,61 @@ async function order({ label, ...command }) {
     answer.classList.remove("busy");
     busy = false;
   }
+}
+
+/** One round on the robot, telling as it goes what it's up to. */
+async function play(hand, command, answer) {
+  const round = hand.doCommand({ command: "run", ...command }, { timeoutMs: 1_000_000 });
+  let over = false;
+  const end = () => (over = true);
+  round.then(end, end);
+  while (!over) {
+    const { running, diary } = await hand.doCommand({ command: "status" });
+    if (running && !over && diary?.length > 1) write(answer, `${capital(diary.at(-1))}…`);
+    await peek(hand);
+    await Promise.race([round.then(end, end), sleep(600)]);
+  }
+  await peek(hand);
+  return round;
+}
+
+export class BrainError extends Error {}
+
+// The magic word, as the robot hears it (the robot checks again for itself).
+const POLITE = /\b(please|pls|plz|por favor|bitte|per favore)\b|s'il (vous|te) pla[iî]t|[请請]|麻[烦煩]|拜[托託]|お願い|ください|제발/i;
+
+/** Ask a big model what to do: it sees what the robot sees, and answers with a goal or moves from the manual. */
+async function think(hand, said, last) {
+  let key = localStorage.getItem("openrouter-key");
+  if (!key) {
+    key = prompt("Your OpenRouter key. It stays in this browser and goes only to openrouter.ai.")?.trim();
+    if (!key) throw new BrainError("No key, no AI.");
+    localStorage.setItem("openrouter-key", key);
+  }
+  const [manual, map, { picture }] = await Promise.all([hand.doCommand({ command: "help" }), hand.doCommand({ command: "look" }), hand.doCommand({ command: "eye" })]);
+  const ask = [
+    "You are the brain of a robot arm. Here is its manual, what it sees now (map, in mm), and its wrist camera's picture.",
+    `MANUAL: ${JSON.stringify(manual)}`,
+    `SEES: ${JSON.stringify(map)}`,
+    last ? `YOUR LAST TRY FAILED: ${JSON.stringify({ summary: last.summary, diary: last.diary })}` : "",
+    `The person said: ${JSON.stringify(said)}`,
+    'Work out what they want, whatever the things are: SEES.objects lists everything on the table, known or not, and the picture shows them. Reply with JSON only: {"why": "<a few words to tell them>", "goal": [...]} or {"why": ..., "moves": [...], "goal": [...]}, using only what the manual allows. A goal alone works for things in SEES.things; for anything else, give moves (pick by x, y), and a goal for the referee to check, naming things as listed in the manual under things and clutter.',
+  ].join("\n\n");
+  const reply = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: $("brain").value,
+      response_format: { type: "json_object" },
+      messages: [{ role: "user", content: [{ type: "text", text: ask }, { type: "image_url", image_url: { url: `data:image/jpeg;base64,${picture}` } }] }],
+    }),
+  });
+  if (reply.status === 401) localStorage.removeItem("openrouter-key");
+  if (!reply.ok) throw new BrainError(`OpenRouter said ${reply.status}: ${(await reply.text()).slice(0, 200)}`);
+  const text = (await reply.json()).choices?.[0]?.message?.content ?? "";
+  const plan = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+  if (!plan.goal && !plan.moves) throw new BrainError(`The model gave no goal or moves: ${text.slice(0, 200)}`);
+  return plan;
 }
 
 function verdict(answer, { passed, polite, why, summary, metrics }) {
@@ -211,6 +265,8 @@ function listen() {
 
 window.addEventListener("unhandledrejection", ({ reason }) => console.error(reason));
 if (navigator.language.startsWith("zh")) $("tongue").value = "zh-CN";
+$("brain").value = localStorage.getItem("brain") || "openai/gpt-6.2-astra";
+$("brain").onchange = () => localStorage.setItem("brain", $("brain").value);
 for (const idea of IDEAS) {
   const chip = Object.assign(document.createElement("button"), { className: "glass", textContent: idea.label ?? idea.say });
   chip.onclick = () => {

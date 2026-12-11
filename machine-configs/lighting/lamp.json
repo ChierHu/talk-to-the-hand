@@ -1,0 +1,9 @@
+{
+  "lighting": {
+    "lights": [{"type": "spot", "direction": [0, 0, -1], "position": [0.45, 0.1, 1.6], "color": [1.0, 0.72, 0.42], "cutoff_deg": 50}],
+    "headlight": 0.12,
+    "skybox": [[0.1, 0.08, 0.06], [0.16, 0.13, 0.1]]
+  },
+  "table_texture": "wood.png",
+  "wall_texture": "room.png"
+}

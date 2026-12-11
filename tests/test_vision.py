@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from hand.scene import Thing, Field, fill_in
-from hand.vision import CameraPose, deproject, depth_from_viam, find_things, fit_square, place_covered
+from hand.vision import CameraPose, deproject, depth_from_viam, find_objects, find_things, fit_square, place_covered
 
 FIELD = Field()
 COLOURS = {"shade": (20, 13, 5), "red": (200, 30, 30), "yellow": (240, 200, 30), "green": (20, 150, 60), "blue": (30, 80, 210), "donut": (240, 90, 160), "orange": (240, 110, 20)}
@@ -125,3 +125,28 @@ def test_finds_things_of_other_sizes():
 def test_the_shady_side_of_the_basket_is_not_an_orange():
     wall = [Thing("shade", x, -262.5, 8.0, width=5, height=40) for x in range(345, 500, 5)]
     assert find_things(*draw(*wall), CAMERA, FOCAL, ["orange"], FIELD) == {}
+
+
+@pytest.mark.parametrize("light, blue, soda", [
+    ("bright daylight", (60, 190, 255), (30, 200, 215)),  # washed out: blue looks nearly cyan
+    ("a warm lamp", (70, 90, 160), (90, 170, 150)),  # blue goes grey-blue, cyan goes greenish
+])
+def test_sees_the_blue_block_and_the_soda_in_any_light(monkeypatch, light, blue, soda):
+    monkeypatch.setitem(COLOURS, "blue", blue)
+    monkeypatch.setitem(COLOURS, "soda", soda)
+    things = [Thing("blue", 520, -90, FIELD.z(0)), FIELD.thing("soda", 400, 60), Thing("red", 380, -150, FIELD.z(0))]
+    found = find_things(*draw(*things), CAMERA, FOCAL, ["red", "yellow", "green", "blue", "soda"], FIELD)
+    assert sorted(found) == ["blue", "red", "soda"], light
+    assert (found["blue"].x, found["blue"].y) == pytest.approx((520, -90), abs=3)
+
+
+def test_finds_things_it_has_never_seen_by_depth_alone(monkeypatch):
+    """No colour to go by: whatever stands up from the table is something."""
+    monkeypatch.setitem(COLOURS, "mystery", (128, 128, 128))
+    monkeypatch.setitem(COLOURS, "teal", (40, 120, 110))
+    things = [Thing("mystery", 520, -90, FIELD.top + 15, 0, 50, 30), Thing("teal", 400, 60, FIELD.z(0) + 10, 0, 40, 60)]
+    found = sorted(find_objects(*draw(*things), CAMERA, FOCAL, FIELD), key=lambda t: t.x)
+    assert [(round(t.x), round(t.y)) for t in found] == [(400, 60), (520, -90)] or all(
+        abs(t.x - w.x) < 4 and abs(t.y - w.y) < 4 for t, w in zip(found, sorted(things, key=lambda t: t.x)))
+    assert [round(t.height) for t in found] == pytest.approx([60, 30], abs=4)
+    assert round(found[1].width) == pytest.approx(50, abs=5)

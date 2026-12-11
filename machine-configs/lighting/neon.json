@@ -1,0 +1,13 @@
+{
+  "lighting": {
+    "lights": [
+      {"type": "directional", "direction": [-0.45, 0.35, -1], "position": [1.2, -0.9, 2.6], "color": [0.62, 0.61, 0.6]},
+      {"type": "directional", "direction": [0.8, 0.55, -0.55], "position": [-1.6, -1.2, 1.6], "color": [0.34, 0.36, 0.52], "shadows": false},
+      {"type": "directional", "direction": [-1, 0.1, -0.45], "position": [2.5, -0.3, 1.4], "color": [0.16, 0.16, 0.17], "shadows": false}
+    ],
+    "headlight": 0.7,
+    "skybox": [[0.07, 0.07, 0.085], [0.13, 0.13, 0.15]]
+  },
+  "table_texture": "mat.png",
+  "wall_texture": "wall.png"
+}
