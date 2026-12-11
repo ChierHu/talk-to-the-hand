@@ -187,3 +187,13 @@ def test_orders_are_still_orders(sentence):
 def test_no_magic_word_needed():
     """People forget to say please; the robot does it anyway."""
     assert understand("Stack the blocks", TABLE, FIELD, ALL).polite
+
+
+@pytest.mark.parametrize("sentence, steps", [
+    ("Could you find the red Cube and put it into the white box", [[["in", "red", "basket"]]]),
+    ("find the blue block and put it in the black box", [[["in", "blue", "bin"]]]),
+    ("locate the green one and drop it in the light box", [[["in", "green", "basket"]]]),
+])
+def test_find_it_then_put_it_somewhere_means_put_it_there(sentence, steps):
+    """Not just pointing at it and calling it done: the second half is the job."""
+    assert understand(sentence, SCENE, FIELD, NAMES).steps == steps

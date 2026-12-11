@@ -45,6 +45,9 @@ _VERBS = "put|place|stack|build|make|move|wave|nod|bow|dance|point|pick|line|swa
 _WORDS = [
     (r"on(?:to)? (?:the )?(?:table|desk|floor|ground)", "TABLE"),
     (r"(?:in|into|inside|to) (?:the )?(?:fruit )?(?:basket|bowl)", "basket"),
+    # the boxes by their looks: the basket is light wood, the bin dark grey
+    (r"(?:in|into|inside|to) (?:the )?(?:white|light|pale|wooden|wood|brown|beige|tan) (?:box|tray|crate|basket|bin)", "basket"),
+    (r"(?:in|into|inside|to) (?:the )?(?:black|dark|grey|gray) (?:box|bin|bucket|container|can|trash can)", "bin"),
     (r"(?:in|into|inside|to) (?:the )?(?:trash |rubbish |garbage )?(?:bin|box|bucket|container|trash|rubbish|garbage)(?: can)?|away", "bin"),
     (r"fruits?", "@fruit"),
     (r"food|snacks?", "@fruit+food"),
@@ -146,7 +149,8 @@ def plain(sentence: str) -> str:
     for heard, said in _MISHEARD:
         text = re.sub(heard, said, text)
     text = re.sub(r"\b(after that|afterwards|next and)\b", " then ", text)
-    text = re.sub(r"\b(?:pick up|pick|grab|take|get|lift) (.+?) and (?:then )?(put|place|drop|throw|move|set) (?:it|them) ", r"\2 \1 ", text)
+    # "find the red cube and put it in the bin" is one job, putting it there, not pointing at it first
+    text = re.sub(r"\b(?:pick up|pick|grab|take|get|lift|find|locate|look for|search for|spot) (.+?) and (?:then )?(put|place|drop|throw|move|set) (?:it|them) ", r"\2 \1 ", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
