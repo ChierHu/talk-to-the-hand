@@ -106,6 +106,42 @@
             "color": [0.55, 0.56, 0.6]
           },
           {
+            "name": "water-bottle",
+            "type": "mesh",
+            "mesh": "${packages.module.m_hackathons_talk-to-the-hand}/cell/assets/water-bottle.stl",
+            "threshold": 1,
+            "position": [-0.15, 1.01, -0.678],
+            "mass": 0.12,
+            "color": [0.78, 0.86, 0.92]
+          },
+          {
+            "name": "glass",
+            "type": "mesh",
+            "mesh": "${packages.module.m_hackathons_talk-to-the-hand}/cell/assets/glass.stl",
+            "threshold": 1,
+            "position": [-0.06, 1.01, -0.703],
+            "mass": 0.08,
+            "color": [0.85, 0.88, 0.9]
+          },
+          {
+            "name": "candle",
+            "type": "mesh",
+            "mesh": "${packages.module.m_hackathons_talk-to-the-hand}/cell/assets/candle.stl",
+            "threshold": 1,
+            "position": [0.03, 1.01, -0.708],
+            "mass": 0.06,
+            "color": [0.95, 0.92, 0.84]
+          },
+          {
+            "name": "jar",
+            "type": "mesh",
+            "mesh": "${packages.module.m_hackathons_talk-to-the-hand}/cell/assets/jar.stl",
+            "threshold": 1,
+            "position": [0.12, 1.01, -0.713],
+            "mass": 0.1,
+            "color": [0.62, 0.5, 0.42]
+          },
+          {
             "name": "sponge",
             "type": "cube",
             "size": 0.01,

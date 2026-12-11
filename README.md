@@ -55,7 +55,7 @@ The first start downloads about 200 MB. The robot is ready when simjam-test says
 
 ## Let an agent drive
 
-Every new table has blocks, fruit and a soda on it, and three everyday things picked at random: a cup, an egg, a pill bottle, salt, tape or a sponge. Nobody taught the robot what they are. The model works them out from the picture.
+Every new table has blocks, fruit and a soda on it, and four everyday things picked at random: a cup, an egg, a pill bottle, salt, tape, a sponge, a water bottle, a glass, a candle or a jar. Nobody taught the robot what they are. The model works them out from the picture.
 
 [`agent/hand.py`](agent/hand.py) turns the robot into something a coding agent already knows how to use, and [`agent/AGENTS.md`](agent/AGENTS.md) tells it how. Open this repo in Claude Code, Codex or Cursor and say *"put the salt in the basket"*. It runs:
 
@@ -71,6 +71,10 @@ PASS: made all 2 moves; salt is in the basket          (6.6 s, on Viam's cloud s
 <img src="docs/agent-salt.jpg" width="640" alt="The salt cellar, which the robot had never seen, is in the basket.">
 
 The web page does the same with **GPT-6.2 Astra** (or Claude Fable 5.2, from the 🧠 menu) through your own [OpenRouter](https://openrouter.ai) key, which stays in your browser. If a try fails, the model gets the referee's reason and tries another way. The AI assistant in the Viam app needs no key at all (see [Plug in your AI](#plug-in-your-ai)).
+
+### Next
+
+Everyday things that look and behave like the real ones: scanned objects such as [Google Scanned Objects](https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/) with their textures, a donut that squashes and a can that crumples (MuJoCo can simulate soft bodies), and more rooms than one table: a kitchen counter, a shelf, a desk.
 
 ## Things to say
 

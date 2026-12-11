@@ -55,7 +55,10 @@ MAX_MISSES = 4
 
 # Everyday clutter: on every new table a few of these turn up where the robot has never seen them.
 # It knows nothing about them but their names, which are for the referee: a big model has to make them out.
-CLUTTER = {"cup": (64, 80), "pill-bottle": (36, 62), "egg": (44, 56), "salt": (38, 78), "tape": (62, 24), "sponge": (72, 28)}
+CLUTTER = {
+    "cup": (64, 80), "pill-bottle": (36, 62), "egg": (44, 56), "salt": (38, 78), "tape": (62, 24), "sponge": (72, 28),
+    "water-bottle": (56, 140), "glass": (62, 90), "candle": (40, 80), "jar": (62, 70),
+}
 CLUTTER_SPOTS = [(612.0, y) for y in (-200.0, -120.0, -40.0, 40.0, 120.0)]  # in view of the wrist camera from home
 PARKED = (-150.0, 900.0)  # off the table, on the floor, out of sight
 
@@ -122,11 +125,11 @@ class Game:
         for thing in table.values():
             await self.put(thing)
         rng = random.Random(self.seed)
-        self.out = sorted(rng.sample(sorted(self.clutter), min(3, len(self.clutter))))
+        self.out = sorted(rng.sample(sorted(self.clutter), min(4, len(self.clutter))))
         spots = rng.sample(CLUTTER_SPOTS, len(self.out))
         for i, name in enumerate(sorted(self.clutter)):
             width, height = self.clutter[name]
-            x, y = spots[self.out.index(name)] if name in self.out else (PARKED[0] + 90 * i, PARKED[1])
+            x, y = spots[self.out.index(name)] if name in self.out else (PARKED[0] + 90 * (i % 6), PARKED[1] + 110 * (i // 6))
             z = self.field.top + height / 2 if name in self.out else -750 + height / 2
             await self.put(Thing(name, x, y, z, rng.uniform(-30, 30), width, height, False))
         await self.robot.jaws(OPEN)
