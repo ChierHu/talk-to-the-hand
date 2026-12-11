@@ -110,6 +110,19 @@ class Robot:
         self.sight = replace(self.sight, things=scene)
         return scene
 
+    async def survey(self) -> Scene:
+        """Look from everywhere it can, so that `objects` has everything on the table, known or not."""
+        scene = await self.look()
+        everything = list(self.objects)
+        for spot in ELSEWHERE:
+            await self.go(spot, over=spot.z)
+            await self.see()
+            everything += [o for o in self.objects if all(math.hypot(o.x - e.x, o.y - e.y) > 30 for e in everything)]
+        await self.home()
+        await self.see()
+        self.objects = everything
+        return scene
+
     async def see(self) -> Scene:
         """The things in view of the camera right now."""
         images, _ = await self.camera.get_images()

@@ -20,7 +20,7 @@ PROFILES = {  # (radius, height) pairs, from the bottom up, in mm
     "donut": [(20.5 + 11 * math.cos(a), 11 * math.sin(a)) for a in (2 * math.pi * i / 24 - math.pi for i in range(25))],
     "cup": [(0, -40), (30, -40), (32, 40), (29, 40), (27, -34), (0, -34)],
     "pill-bottle": [(0, -31), (16, -31), (16, 20), (13, 22), (18, 23), (18, 31), (0, 31)],
-    "egg": [(22 * math.sin(math.pi * i / 24) * (1 - 0.12 * math.cos(math.pi * i / 24)), -28 * math.cos(math.pi * i / 24)) for i in range(25)],
+    "egg": [(0, -26.0), *((22 * math.sin(math.pi * i / 24) * (1 - 0.12 * math.cos(math.pi * i / 24)), -28 * math.cos(math.pi * i / 24)) for i in range(4, 25))],  # in an egg cup's worth of flat bottom, so it stays put
     "salt": [(0, -39), (19, -39), (19, 28), (14, 36), (12, 39), (0, 39)],
     "tape": [(31, -12), (31, 12), (20, 12), (20, -12), (31, -12)],
     "soda": [(0, -38), (20, -38), (25, -33), (25, 31), (22.5, 36), (22.5, 38), (21, 38), (0, 38)],

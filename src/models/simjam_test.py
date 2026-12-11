@@ -146,7 +146,7 @@ class SimJamTest(Generic, EasyResource):
 
     async def look(self) -> dict:
         """What the robot sees, for a chatbot to plan with."""
-        scene, field = await self.game.robot.look(), self.game.field
+        scene, field = await self.game.robot.survey(), self.game.field
         return {
             "things": {
                 t.name: {"x": round(t.x), "y": round(t.y), "z": round(t.z), "top": round(t.top)}
