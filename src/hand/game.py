@@ -18,7 +18,7 @@ from hand.errors import BlockedError, EmptyHandedError, GaveUpError, GraspFailed
 from hand.gestures import GESTURE_POSES
 from hand.goals import Step, is_gesture, judge, read_goal, worst_move
 from hand.kinematics import Tip, square_yaw, tip_at
-from hand.language import said_please, understand, wants_nothing
+from hand.language import understand, wants_nothing
 from hand.moves import read_moves
 from hand.planner import Move, next_move
 from hand.playbook import Playbook
@@ -156,7 +156,7 @@ class Game:
         self.gremlin = gremlin
         self.robot.lens_offset = BLIND_MM if gremlin == "blind" else 0.0
         before = await self.truth()
-        if not said_please(said) or (goal is None and moves is None and wants_nothing(said)):
+        if goal is None and moves is None and wants_nothing(said):
             return await self.hold_still(said, before)
         planned = read_moves(moves, [*self.names, *self.out], self.field) if moves is not None else []
         steps = read_goal(goal, [*self.names, *self.out]) if goal is not None else []
@@ -189,8 +189,8 @@ class Game:
 
     async def hold_still(self, said: str, before: Scene) -> dict:
         """Nobody said please, or else somebody said not to move."""
-        joints, polite = await self.robot.joints(), said_please(said)
-        self.note("Not moving" if polite else "Talk to the hand. Nobody said please")
+        joints, polite = await self.robot.joints(), True
+        self.note("Not moving")
         await asyncio.sleep(1.5)
         name, far = worst_move(await self.truth(), before)
         turned = max(abs(a - b) for a, b in zip(await self.robot.joints(), joints))
@@ -348,7 +348,7 @@ class Game:
             "passed": passed,
             "summary": f"{'PASS' if passed else 'FAIL'}: {said!r}: {why}",
             "why": why,
-            "polite": said_please(said),
+            "polite": True,
             "metrics": {"moves": self.moves, "misses": self.misses},
             "checks": checks,
             "diary": list(self.diary),

@@ -8,7 +8,6 @@ const CAMERA = "overview-cam";
 const CRANE = "crane"; // the camera rides on it
 const VIEW = { pan: -0.2384, tilt: 0.3991, dolly: 0 }; // radians, radians, metres: how the crane starts out
 const IDEAS = [
-  { say: "Stack the blocks!" },
   { say: "Please stack the blocks" },
   { say: "Please put the fruit in the basket" },
   { say: "Please make a rainbow" },
@@ -116,9 +115,17 @@ function write(it, text, small = "") {
   return it;
 }
 
+/** The nicest voice this computer has for the language: a premium or enhanced one if there is one. */
+function voice(lang) {
+  const all = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-").startsWith(lang.slice(0, 2)));
+  const rank = (v) => [/premium/i, /enhanced/i, /siri/i, /samantha|ava|allison|tingting|meijia/i, /google/i].findIndex((r) => r.test(v.name));
+  return all.sort((a, b) => ((rank(a) + 6) % 6) - ((rank(b) + 6) % 6))[0];
+}
+
 function speak(text) {
   speechSynthesis.cancel();
-  speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { lang: "en-US", rate: 1.05 }));
+  const lang = $("tongue").value;
+  speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(text), { voice: voice(lang), lang, rate: 1.0, pitch: 1.05 }));
 }
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -135,9 +142,8 @@ async function order({ label, ...command }) {
   try {
     const hand = await robot;
     // The brain is a big model: it sees the picture, the map and the manual, and plans with the same few moves.
-    // Without a please there's nothing to plan: the robot refuses on its own.
     // No key: the robot does what it understands itself, and the Viam app's own AI assistant (free) does the rest.
-    const planned = command.goal || command.moves || command.command || command.gremlin || !POLITE.test(command.say) || !localStorage.getItem("openrouter-key");
+    const planned = command.goal || command.moves || command.command || command.gremlin || !localStorage.getItem("openrouter-key");
     let result = planned ? await play(hand, command, answer) : null;
     for (let tries = 0; !planned && tries < 3 && !result?.passed; tries++) {
       write(answer, tries ? "🧠 Trying another way…" : "🧠 Thinking…", $("brain").selectedOptions[0].textContent.slice(3));
@@ -178,8 +184,6 @@ async function play(hand, command, answer) {
 
 export class BrainError extends Error {}
 
-// The magic word, as the robot hears it (the robot checks again for itself).
-const POLITE = /\b(please|pls|plz|kindly|thanks|thank you|por favor|bitte|per favore)\b|^\s*(could|would|can|will) you\b|s'il (vous|te) pla[iî]t|[请請]|麻[烦煩]|拜[托託]|能不能|可不可以|谢谢|お願い|ください|제발/i;
 
 /** Ask a big model what to do: it sees what the robot sees, and answers with a goal or moves from the manual. */
 async function think(hand, said, last) {
@@ -211,17 +215,11 @@ async function think(hand, said, last) {
   return plan;
 }
 
-function verdict(answer, { passed, polite, why, summary, metrics }) {
-  if (passed && polite === false) {
-    write(answer, "Talk to the hand.", "What's the magic word?");
-    $("palm").classList.remove("up");
-    void $("palm").offsetWidth; // so that it starts over
-    $("palm").classList.add("up");
-    return speak("Talk to the hand.");
-  }
+function verdict(answer, { passed, why, summary, metrics }) {
   answer.classList.add(passed ? "pass" : "fail");
   write(answer, passed ? `✓ Pass, in ${Math.round(metrics.run_time_s)} seconds` : "✗ Fail", capital((why ?? summary.replace(/^FAIL: /, "")).replace(/ Chatbots: .*/, "")));
-  speak(passed ? "There you go." : "Oops.");
+  const chinese = $("tongue").value.startsWith("zh");
+  speak(passed ? (chinese ? "好了！" : "All done!") : chinese ? "哎呀，没做成。" : "Hmm, that didn't work.");
 }
 
 async function newTable() {
@@ -299,7 +297,7 @@ listen();
 robot = connect();
 robot.then(peek).catch(console.error);
 robot.then(
-  () => bubble("", "Hi! Tell me what to do.", "Mind your manners. Drag to look around."),
+  () => bubble("", "Hi! Tell me what to do.", "Drag to look around."),
   (error) => {
     show("off", "Offline");
     bubble("fail", error instanceof NoMachineError ? "Which robot?" : "I can't reach the robot", error.message);

@@ -123,7 +123,7 @@ def understand(sentence: str, scene: Scene, field: Field, names: list[str]) -> O
             f"I don't know how to do {sentence.strip()!r} on my own. Try \"Please stack the blocks\". "
             'Chatbots: send {"command": "help"}, then plan it yourself with `goal` or `moves`.'
         )
-    return Order(sentence, said_please(sentence), steps)
+    return Order(sentence, True, steps)  # no magic word needed: people forget
 
 
 def _guess(text: str) -> str:
