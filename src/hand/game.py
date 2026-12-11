@@ -56,7 +56,7 @@ MAX_MISSES = 4
 # Everyday clutter: on every new table a few of these turn up where the robot has never seen them.
 # It knows nothing about them but their names, which are for the referee: a big model has to make them out.
 CLUTTER = {"cup": (64, 80), "pill-bottle": (36, 62), "egg": (44, 56), "salt": (38, 78), "tape": (62, 24), "sponge": (72, 28)}
-CLUTTER_SPOTS = [(620.0, y) for y in (-250.0, -165.0, -80.0, 5.0, 90.0, 175.0)]
+CLUTTER_SPOTS = [(612.0, y) for y in (-200.0, -120.0, -40.0, 40.0, 120.0)]  # in view of the wrist camera from home
 PARKED = (-150.0, 900.0)  # off the table, on the floor, out of sight
 
 
