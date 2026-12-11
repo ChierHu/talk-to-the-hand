@@ -45,6 +45,7 @@ LIGHT = [["on", "yellow", "green"], ["on", "red", "yellow"]]
     ("wave hello", [["wave"]]),
     ("shake your head", [["shake"]]),
     ("take a bow", [["bow"]]),
+    ("鞠个躬", [["bow"]]),
     ("don't move", []),
     ("freeze", []),
     ("move red to the left", [["at", "red", 380, FIELD.y[0]]]),

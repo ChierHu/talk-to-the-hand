@@ -24,9 +24,10 @@ def manual(field: Field, gremlins: dict[str, str], playbook: Playbook) -> dict:
             },
             "look": {"command": "look"},
             "result": {"command": "status"},
+            "a dozen jobs at once, with a score": {"command": "exam"},
         },
         "goal": (
-            "Plain sentences such as 'stack the blocks', 'line up blue, red and green', 'swap the orange and the soda', 'tidy up' or 'take a bow' need no goal. "
+            "Plain sentences such as 'stack the blocks', 'line up blue, red and green', 'swap the orange and the soda', 'tidy up', 'make a smiley face', 'solve the Tower of Hanoi' or 'take a bow' need no goal. "
             "For anything cleverer, `look`, work out where things should end up and send it as `goal`: a list of facts that should all be true at the end, "
             "or a list of such lists to do one after the other. The robot works out the moves, clearing things out of the way as needed. "
             "Prefer this: physics then checks every fact, and if they all hold, the robot learns the sentence and needs no `goal` for it again."

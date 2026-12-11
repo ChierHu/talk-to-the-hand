@@ -73,7 +73,7 @@ def find_things(
     """
     points = deproject(depth, camera, focal)
     hue, saturation, value = hue_saturation_value(rgb)
-    solid = (depth > 0) & (saturation > 0.5) & (value > 0.06) & (points[..., 2] > field.top + 0.1 * field.size)
+    solid = (depth > 0) & (saturation > 0.5) & (value > 0.06) & (points[..., 2] > field.top + 0.1 * field.size) & ~box_walls(points, field)
     off = np.stack([np.abs((hue - HUES[field.kinds[name].colour] + 180) % 360 - 180) for name in names])
     nearest = np.where(off.min(axis=0) < 35, off.argmin(axis=0), -1)
 
@@ -95,6 +95,15 @@ def find_things(
             x, y, yaw = fit_square(spots[upper][:, :2])
             seen[name] = field.thing(name, x, y, (float(np.median(spots[upper][:, 2])) if kind.flat else top) - kind.height / 2, yaw)
     return level_off(seen | place_covered(covered, seen, remembered or {}), field)
+
+
+def box_walls(points: np.ndarray, field: Field) -> np.ndarray:
+    """Which points are on the side of a box. In the shade, that can be any colour."""
+    out = np.zeros(points.shape[:-1], bool)
+    for box in field.boxes.values():
+        far = np.maximum(np.abs(points[..., 0] - box.x), np.abs(points[..., 1] - box.y)) - box.inside / 2
+        out |= (far > -4) & (far < 12) & (points[..., 2] < field.top + box.height + 6)
+    return out
 
 
 def biggest_lump(spots: np.ndarray, cell: float = 12.0) -> np.ndarray:
@@ -123,11 +132,12 @@ def place_covered(covered: list[Thing], seen: Scene, remembered: Scene) -> Scene
         over = [t for t in seen.values() if t.bottom > glimpse.z and apart(t, glimpse) < 1.5 * glimpse.width]
         if over:
             was = remembered.get(glimpse.name)
-            if was and abs(was.z - glimpse.z) < 10 and apart(was, glimpse) < 0.75 * glimpse.width:
+            if was and was.bottom + 5 < glimpse.top < was.top + 10 and apart(was, glimpse) < 0.75 * glimpse.width:
                 out[glimpse.name] = was
             else:
                 roof = min(over, key=lambda t: apart(t, glimpse))
-                out[glimpse.name] = replace(glimpse, x=roof.x, y=roof.y, yaw=roof.yaw)
+                z = roof.bottom - glimpse.height / 2 if glimpse.height > roof.bottom - glimpse.top > 10 else glimpse.z  # more of it must be hidden
+                out[glimpse.name] = replace(glimpse, x=roof.x, y=roof.y, z=z, yaw=roof.yaw)
     return out
 
 

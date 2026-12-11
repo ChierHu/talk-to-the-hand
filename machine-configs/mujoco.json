@@ -162,6 +162,18 @@
       "attributes": {"world": "sim-world", "color": [0.09, 0.09, 0.1], "texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/mat.png"}
     },
     {
+      "name": "neon-wall",
+      "api": "rdk:component:generic",
+      "model": "viam-labs:mujoco-sim:obstacle",
+      "frame": {
+        "parent": "world",
+        "translation": {"x": -620, "y": 0, "z": 450},
+        "orientation": {"type": "ov_degrees", "value": {"x": 1, "y": 0, "z": 0, "th": 90}},
+        "geometry": {"type": "box", "x": 4400, "y": 2400, "z": 10}
+      },
+      "attributes": {"world": "sim-world", "color": [0.06, 0.06, 0.08], "texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/wall.png"}
+    },
+    {
       "name": "arm",
       "api": "rdk:component:arm",
       "model": "viam-labs:mujoco-sim:arm",
@@ -176,7 +188,7 @@
       "attributes": {"world": "sim-world", "mount": "arm", "mjcf": "${packages.module.m_hackathons_talk-to-the-hand}/cell/gripper.xml"}
     },
     {
-      "name": "cam",
+      "name": "wrist-cam",
       "api": "rdk:component:camera",
       "model": "viam-labs:mujoco-sim:camera",
       "frame": {
@@ -199,7 +211,14 @@
       "api": "rdk:component:camera",
       "model": "viam-labs:mujoco-sim:camera",
       "frame": {"parent": "crane"},
-      "attributes": {"world": "sim-world", "width": 1280, "height": 720, "fov_deg": 37}
+      "attributes": {"world": "sim-world", "width": 1280, "height": 720, "fov_deg": 36}
+    },
+    {
+      "name": "robot-eye",
+      "api": "rdk:component:camera",
+      "model": "hackathons:talk-to-the-hand:robot-eye",
+      "attributes": {"service": "simjam-test"},
+      "notes": "wrist-cam again, with everything the robot recognised marked on it."
     }
   ],
   "services": [

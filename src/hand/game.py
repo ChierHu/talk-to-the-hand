@@ -20,7 +20,7 @@ from hand.goals import Step, is_gesture, judge, read_goal, worst_move
 from hand.kinematics import Tip, square_yaw, tip_at
 from hand.language import said_please, understand, wants_nothing
 from hand.moves import read_moves
-from hand.planner import next_move
+from hand.planner import Move, next_move
 from hand.playbook import Playbook
 from hand.robot import OPEN, Robot
 from hand.scene import Field, Scene, Thing, off_table
@@ -33,6 +33,20 @@ GREMLINS = {
     "thief": "steals something while the robot is congratulating itself: the referee should notice, and fail it",
     "blind": "knocks the camera 29 mm out of place, as on our real arm: it should struggle, and may fail",
 }
+EXAM = [  # what robots get tested on, as far as this table goes: each job, and the benchmark it's borrowed from
+    ("manners", "Stack the blocks!"),
+    ("RoboTwin, stack_blocks_three", "Please build a traffic light"),
+    ("RoboTwin, blocks_ranking_rgb", "Please line up red, green and blue"),
+    ("RoboTwin, place_a2b_left", "Please put the soda to the left of the red block"),
+    ("RoboTwin, handover_block", "Please hand me the green block"),
+    ("LIBERO, libero_object", "Please pick up the soda and place it in the basket"),
+    ("RoboLab, BananaInBowl", "Please put the fruit in the basket"),
+    ("RoboDojo, align_blocks", "Please line up the blocks"),
+    ("block sorting", "Please tidy up"),
+    ("block storage", "Please put the blocks in the bin"),
+    ("Tower of Hanoi", "Please solve the Tower of Hanoi"),
+    ("a rainbow", "请拼一个彩虹"),
+]
 BLIND_MM = 29.3  # how far off our real arm's camera calibration turned out to be
 ASIDE = (700.0, -300.0)  # where things wait, out of everyone's way, while the table is laid
 STILL = 2.0  # mm; nothing is ever more still than this
@@ -48,6 +62,7 @@ class Game:
         self.seed: int | None = None
         self.gremlin: str | None = None
         self.came_from: Thing | None = None  # where what's in the gripper stood
+        self.plan: Move | None = None  # what the robot is about to do
 
     def note(self, text: str) -> None:
         LOGGER.info(text)
@@ -89,6 +104,7 @@ class Game:
         self.seed = random.randrange(10_000) if seed is None else int(seed)
         self.diary.clear()
         self.robot.lens_offset, self.came_from, self.robot.memory = 0.0, None, {}
+        self.robot.sight = self.plan = None
         await self.world.do_command({"command": "reset"})
         table = scatter(self.seed, self.field)
         for i, thing in enumerate(table.values()):  # clear the table first, or a thing might be put inside one that has yet to move
@@ -109,6 +125,7 @@ class Game:
         `moves` are made one by one; then whatever of `goal` isn't true yet is made true.
         """
         self.diary.clear()
+        self.plan = None
         self.moves = self.misses = 0
         self.gremlin = gremlin
         self.robot.lens_offset = BLIND_MM if gremlin == "blind" else 0.0
@@ -217,7 +234,7 @@ class Game:
         """Look, make the one move that helps most, look again; until it looks right."""
         for _ in range(3 * len(step) + 8):
             scene = await self.robot.look()
-            move = next_move(step, scene, before, self.field)
+            self.plan = move = next_move(step, scene, before, self.field)
             if move is None:
                 return
             self.note(move.why)

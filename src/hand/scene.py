@@ -17,6 +17,7 @@ class Kind:
     width: float = 40.0
     height: float = 40.0
     flat: bool = True  # it has a flat top that other things can stand on
+    round: bool = False  # it can be held from any side
     group: str = "blocks"  # what people call it and its like
 
 
@@ -53,6 +54,7 @@ class Box:
     y: float
     inside: float  # side length
     height: float
+    floor: float = 5.0  # how thick its bottom is
 
 
 KINDS = {
@@ -60,10 +62,10 @@ KINDS = {
     "yellow": Kind("yellow"),
     "green": Kind("green"),
     "blue": Kind("blue"),
-    "orange": Kind("orange", width=54, height=50, flat=False, group="fruit"),
-    "plum": Kind("purple", width=46, height=42, flat=False, group="fruit"),
-    "donut": Kind("pink", width=63, height=22, flat=False, group="food"),
-    "soda": Kind("cyan", width=50, height=76, group="trash"),
+    "orange": Kind("orange", width=54, height=50, flat=False, round=True, group="fruit"),
+    "plum": Kind("purple", width=46, height=42, flat=False, round=True, group="fruit"),
+    "donut": Kind("pink", width=63, height=22, flat=False, round=True, group="food"),
+    "soda": Kind("cyan", width=50, height=76, round=True, group="trash"),
 }
 BOXES = {"bin": Box(420.0, 300.0, inside=150.0, height=80.0), "basket": Box(420.0, -340.0, inside=150.0, height=40.0)}
 

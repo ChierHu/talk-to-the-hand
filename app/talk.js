@@ -11,13 +11,16 @@ const IDEAS = [
   { say: "Stack the blocks!" },
   { say: "Please stack the blocks" },
   { say: "Please put the fruit in the basket" },
+  { say: "Please make a rainbow" },
   { say: "Please put the donut on the soda" },
-  { say: "Please build a traffic light" },
+  { say: "Please make a smiley face" },
+  { say: "Please solve the Tower of Hanoi" },
   { say: "Please tidy up" },
-  { say: "Please take a bow" },
-  { say: "请把水果放进篮子" },
-  { say: "Please build a traffic light", gremlin: "thief" },
-  { say: "Please build a traffic light", gremlin: "bump" },
+  { say: "请鞠个躬" },
+  { say: "Please make a V for Viam" },
+  { label: "😈 Let a thief in", say: "Please build a traffic light", gremlin: "thief" },
+  { label: "😈 Bump it", say: "Please build a traffic light", gremlin: "bump" },
+  { label: "🎓 Final exam", say: "Please sit your exam", command: "exam" },
 ];
 
 export class NoMachineError extends Error {}
@@ -54,6 +57,13 @@ async function connect() {
   return new GenericServiceClient(machine, SERVICE);
 }
 
+/** The wrist camera's last picture, with everything the robot recognised marked on it. */
+async function peek(hand) {
+  const { picture } = await hand.doCommand({ command: "eye" });
+  $("seen").src = `data:image/jpeg;base64,${picture}`;
+  $("lookout").hidden = false;
+}
+
 // Looking around
 
 let aim = () => {}; // point the camera where `view` says, once we're connected
@@ -76,7 +86,7 @@ function lookAround(crane) {
     if (again) aim();
   };
   const turn = (pan, tilt, dolly) => {
-    view = { pan: within(-6.2, view.pan + pan, 6.2), tilt: within(0.08, view.tilt + tilt, 1.45), dolly: within(-0.5, view.dolly + dolly, 1.1) };
+    view = { pan: within(-1.6, view.pan + pan, 1.6), tilt: within(0.08, view.tilt + tilt, 1.45), dolly: within(-0.5, view.dolly + dolly, 1.1) };
     aim();
   };
   const eye = $("eye");
@@ -84,6 +94,7 @@ function lookAround(crane) {
   eye.onpointermove = ({ buttons, movementX, movementY }) => buttons && turn(-0.006 * movementX, 0.004 * movementY, 0);
   eye.addEventListener("wheel", ({ deltaY }) => turn(0, 0, -0.001 * deltaY), { passive: true });
   eye.ondblclick = () => ((view = { ...VIEW }), aim());
+  aim();
 }
 
 // Talking
@@ -113,22 +124,24 @@ let robot; // promise of the service, once we're connected
 let busy = false;
 
 /** Pass on what somebody said, show what the robot is up to, then what the referee made of it. */
-async function order(command) {
+async function order({ label, ...command }) {
   if (busy) return speak("One thing at a time.");
   busy = true;
   bubble("you", command.say, command.gremlin ? `😈 with a ${command.gremlin} about` : "");
   const answer = bubble("busy", "…");
   try {
     const hand = await robot;
-    const round = hand.doCommand({ command: "run", ...command }, { timeoutMs: 300_000 });
+    const round = hand.doCommand({ command: "run", ...command }, { timeoutMs: 1_000_000 });
     let over = false;
     const end = () => (over = true);
     round.then(end, end);
     while (!over) {
       const { running, diary } = await hand.doCommand({ command: "status" });
       if (running && !over && diary?.length > 1) write(answer, `${capital(diary.at(-1))}…`);
+      await peek(hand);
       await Promise.race([round.then(end, end), sleep(600)]);
     }
+    await peek(hand);
     verdict(answer, await round);
   } catch (error) {
     answer.classList.add("fail");
@@ -141,7 +154,7 @@ async function order(command) {
 }
 
 function verdict(answer, { passed, polite, why, summary, metrics }) {
-  if (passed && !polite) {
+  if (passed && polite === false) {
     write(answer, "Talk to the hand.", "What's the magic word?");
     $("palm").classList.remove("up");
     void $("palm").offsetWidth; // so that it starts over
@@ -158,6 +171,7 @@ async function newTable() {
   const { seed } = await (await robot).doCommand({ command: "reset" });
   write(answer, "New table!", `Number ${seed}`);
   aim(); // a reset puts the camera back as well
+  await peek(await robot);
 }
 
 // Listening
@@ -187,7 +201,7 @@ function listen() {
 window.addEventListener("unhandledrejection", ({ reason }) => console.error(reason));
 if (navigator.language.startsWith("zh")) $("tongue").value = "zh-CN";
 for (const idea of IDEAS) {
-  const chip = Object.assign(document.createElement("button"), { className: "glass", textContent: idea.gremlin ? `😈 ${capital(idea.gremlin)}` : idea.say });
+  const chip = Object.assign(document.createElement("button"), { className: "glass", textContent: idea.label ?? idea.say });
   chip.onclick = () => order(idea);
   $("ideas").append(chip);
 }
@@ -201,6 +215,7 @@ $("again").onclick = newTable;
 listen();
 
 robot = connect();
+robot.then(peek).catch(console.error);
 robot.then(
   () => bubble("", "Hi! Tell me what to do.", "Mind your manners. Drag to look around."),
   (error) => {

@@ -11,6 +11,12 @@
       "model": "hackathons:talk-to-the-hand:simjam-test",
       "markdown_link": "README.md",
       "short_description": "Resets the table, does what it's told, and reports pass or fail."
+    },
+    {
+      "api": "rdk:component:camera",
+      "model": "hackathons:talk-to-the-hand:robot-eye",
+      "markdown_link": "README.md",
+      "short_description": "The wrist camera's picture, with everything the robot recognised marked on it."
     }
   ],
   "applications": [

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from hand.errors import UnknownSentenceError
 from hand.goals import Step
+from hand.pictures import LETTER_V, SMILEY, circle, hanoi, picture, rainbow
 from hand.scene import Field, Scene
 
 # The magic word, in a few languages.
@@ -20,12 +21,13 @@ MAGIC = re.compile(
 )
 
 _CHINESE = [
-    ("垃圾桶|垃圾箱", "桶"), ("红绿灯|交通灯", " traffic light "), ("橙子|橘子|桔子", " orange "), ("李子|葡萄|紫色|紫", " plum "), ("甜甜圈|粉色", " donut "),
+    ("垃圾桶|垃圾箱", "桶"), ("汉诺塔|河内塔", " hanoi "), ("笑脸", " smiley face "), ("圆圈|一圈|(?<!甜)圈", " circle "),
+    ("从高到矮|从大到小", " tallest first "), ("从矮到高|从小到大|按高矮|按大小", " by height "), ("红绿灯|交通灯", " traffic light "), ("橙子|橘子|桔子", " orange "), ("李子|葡萄|紫色|紫", " plum "), ("甜甜圈|粉色", " donut "),
     ("易拉罐|汽水|可乐|饮料|罐子|罐", " soda "), ("水果", " fruits "), ("食物|吃的|零食", " food "), ("垃圾", " trash "), ("扔掉|丢掉|扔了", " throw away "), ("彩虹", " rainbow "), ("金字塔", " pyramid "), ("红色|红", " red "), ("黄色|黄", " yellow "),
     ("绿色|绿", " green "), ("蓝色|蓝", " blue "), ("所有|全部|四个|每个|东西", " all "), ("除了", " except "), ("其他|其余|剩下", " rest "),
-    ("然后|接着|之后", " then "), ("和|跟|与|、", " and "), ("叠|摞|堆|塔", " stack "), ("排成|一排|一行|一列", " line "),
+    ("然后|接着|之后", " then "), ("和|跟|与|、", " and "), ("叠|摞|堆|塔", " stack "), ("排成|排队|一排|一行|一列", " line "),
     ("交换|对调|互换", " swap "), ("拆|推倒|分开|散开", " take apart "), ("挥手|招手|打招呼", " wave "), ("点头", " nod "),
-    ("摇头", " shake your head "), ("鞠躬", " bow "), ("跳舞|跳个舞", " dance "), ("指", " point at "), ("别动|不许动|不要动|站住", " freeze "),
+    ("摇头", " shake your head "), ("鞠个?躬", " bow "), ("跳舞|跳个舞", " dance "), ("指", " point at "), ("别动|不许动|不要动|站住", " freeze "),
     ("收拾|打扫|清理|整理", " tidy up "), ("拿起|举起|抓起", " pick up "), ("所有积木|积木", " blocks "), ("方块|块", " block "),
 ]
 _AT_BLOCK = r"(?:放|移|搬|摆|丢|扔|收)?(?:在|到|进)\s*(red|yellow|green|blue|orange|plum|donut|soda)\s*的?\s*(?:blocks?)?\s*的?\s*"
@@ -94,7 +96,7 @@ def understand(sentence: str, scene: Scene, field: Field, names: list[str]) -> O
     """Turn a sentence into steps. `scene` is where the blocks are now, for "swap" and the like."""
     text = plain(sentence)
     clauses = [c.strip() for c in re.split(rf"\bthen\b|[.;!?]|\band (?=(?:{_VERBS})\b)", text)]
-    steps = [step for c in clauses if c and (step := _clause(c, text, scene, field, names)) is not None]
+    steps = [step for c in clauses if c for step in _steps(c, text, scene, field, names)]
     if not steps:
         raise UnknownSentenceError(
             f"I don't know how to do {sentence.strip()!r} on my own. Try \"Please stack the blocks\". "
@@ -112,6 +114,14 @@ def plain(sentence: str) -> str:
     text = re.sub(r"[,，]", " and ", text).translate(str.maketrans("。；！？：’", ".;!? '"))
     text = re.sub(r"\b(after that|afterwards|next and)\b", " then ", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _steps(clause: str, text: str, scene: Scene, field: Field, names: list[str]) -> list[Step]:
+    """What a clause asks for: mostly one thing, or nothing if it means nothing to us."""
+    if "hanoi" in clause:
+        return hanoi([n for n in ("green", "yellow", "red") if n in names], field)
+    step = _clause(clause, text, scene, field, names)
+    return [] if step is None else [step]
 
 
 def _clause(clause: str, text: str, scene: Scene, field: Field, names: list[str]) -> Step | None:
@@ -145,7 +155,18 @@ def _clause(clause: str, text: str, scene: Scene, field: Field, names: list[str]
         return relations
     if has(r"pyramid"):
         return pyramid([*blocks, *(n for n in names if n not in blocks)][:3], field)
-    if has(r"rainbow|\b(line|row|lined)\b"):
+    if has(r"rainbow"):
+        return rainbow(blocks or names, field)
+    if has(r"smil|\bface\b"):
+        return picture(SMILEY, blocks or names, field)
+    if has(r"circle|\bring\b"):
+        return circle(blocks or names, field)
+    if has(r"\bv\b|\bviam\b"):
+        return picture(LETTER_V, blocks or names, field)
+    if has(r"\b(height|size|(tall|short|small|big|large)(er|est)?)\b"):
+        order = sorted(blocks or names, key=lambda n: field.kinds[n].height)
+        return row(order[::-1] if has(r"(tall|bigg?|large?)(est)? (first|to)\b") else order, field)
+    if has(r"\b(line|row|lined)\b"):
         return row(blocks or [n for n in field.group("blocks") if n in names], field)
     if "TABLE" in tokens and blocks:
         return [["on", n, "table"] for n in blocks]

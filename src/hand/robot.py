@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import io
+import math
 import time
+from dataclasses import replace
 from datetime import timedelta
 
 import numpy as np
@@ -15,14 +17,16 @@ from viam.components.gripper import Gripper
 from viam.services.motion import Motion
 
 from hand.errors import BlockedError, GraspFailedError
+from hand.eye import Sight
 from hand.kinematics import Path, Tip, arch, joints_for, points_down, square_yaw, swing, tip_at
-from hand.scene import Field, Scene, Thing, apart, fill_in
+from hand.scene import Field, Scene, Thing, apart, fill_in, in_box
 from hand.vision import CameraPose, depth_from_viam, find_things
 
 LOOK_FROM = Tip(395.0, 0.0, 325.0)  # the whole table is in the wrist camera's view from here
 ELSEWHERE = (Tip(500.0, 0.0, 325.0), Tip(340.0, 210.0, 325.0), Tip(340.0, -210.0, 325.0), Tip(300.0, 0.0, 325.0))  # where else to look for what is missing
 OPEN, SPAN = 100, 85.0  # the jaws all the way open, in percent and in mm
 CLEARANCE = 25.0  # mm between what the gripper carries and the tallest thing it passes over
+FINGER = 18.0  # mm from the side of what it holds to the outside of a finger, when the jaws are ajar
 
 
 class Robot:
@@ -35,6 +39,7 @@ class Robot:
         self.speed, self.joint_speed = speed, joint_speed
         self.lens_offset = 0.0  # mm; how far wrong the robot is about where its camera sits
         self.memory: Scene = {}  # where each thing was last seen or put
+        self.sight: Sight | None = None  # the last look it took
 
     # Moving
 
@@ -101,6 +106,7 @@ class Robot:
             await self.go(spot, over=spot.z)
             scene = fill_in(await self.see() | scene, self.memory, self.names, self.field)
         self.memory = scene
+        self.sight = replace(self.sight, things=scene)
         return scene
 
     async def see(self) -> Scene:
@@ -114,7 +120,9 @@ class Robot:
         rgb = np.asarray(picture.resize((depth.shape[1], depth.shape[0]), Image.Resampling.BOX))
         pose = CameraPose.from_viam((await self.motion.get_pose(self.camera.name, "world")).pose)
         pose.at[0] += self.lens_offset
-        return find_things(rgb, depth, pose, focal, self.names, self.field, self.memory)
+        things = find_things(rgb, depth, pose, focal, self.names, self.field, self.memory)
+        self.sight = Sight.upright(picture, pose, focal * picture.width / depth.shape[1], things)
+        return things
 
     # Handling
 
@@ -151,7 +159,7 @@ class Robot:
         return Tip(thing.x, thing.y, thing.z, self.jaw_yaw(thing, scene))
 
     def jaw_yaw(self, thing: Thing, scene: Scene, near: float = 0.0) -> float:
-        """Of the two ways to hold something squarely, the one with more room for the jaws, or else the one closer to `near`."""
+        """Of the ways to hold something squarely, the one with most room for the jaws, or else the one closest to `near`."""
 
         def in_the_way(yaw: float) -> float:
             jaw = np.array([-np.sin(np.radians(yaw)), np.cos(np.radians(yaw))])
@@ -163,9 +171,19 @@ class Robot:
                     hits.append(abs(float(way @ jaw)) / far)
             return max(hits)
 
-        square = square_yaw(thing.yaw, near)
-        return min((square, square_yaw(thing.yaw + 90, near + 90), square_yaw(thing.yaw + 90, near - 90)),
-                   key=lambda yaw: (round(in_the_way(yaw), 1), abs(yaw - near)))
+        ways = [square_yaw(thing.yaw, near), square_yaw(thing.yaw + 90, near + 90), square_yaw(thing.yaw + 90, near - 90)]
+        if self.field.kinds[thing.name].round:
+            ways = [near + turn for turn in range(-90, 90, 15)]
+        return min(ways, key=lambda yaw: (self.into_wall(thing, yaw), round(in_the_way(yaw), 1), abs(yaw - near)))
+
+    def into_wall(self, thing: Thing, yaw: float) -> int:
+        """How many mm of the fingers would be in the walls of the box that something is in."""
+        far, hit = thing.width / 2 + FINGER, 0.0
+        for box in (b for b in self.field.boxes.values() if in_box(thing, b, self.field)):
+            for side in (-far, far):
+                x, y = thing.x - side * np.sin(np.radians(yaw)) - box.x, thing.y + side * np.cos(np.radians(yaw)) - box.y
+                hit = max(hit, abs(x) - box.inside / 2, abs(y) - box.inside / 2)
+        return math.ceil(hit - 1e-6)
 
     async def holding(self) -> bool:
         return bool((await self.gripper.is_holding_something()).meta["firm_grasp"])

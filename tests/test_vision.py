@@ -9,7 +9,7 @@ from hand.scene import Thing, Field, fill_in
 from hand.vision import CameraPose, deproject, depth_from_viam, find_things, fit_square, place_covered
 
 FIELD = Field()
-COLOURS = {"red": (200, 30, 30), "yellow": (240, 200, 30), "green": (20, 150, 60), "blue": (30, 80, 210), "donut": (240, 90, 160), "orange": (240, 110, 20)}
+COLOURS = {"shade": (20, 13, 5), "red": (200, 30, 30), "yellow": (240, 200, 30), "green": (20, 150, 60), "blue": (30, 80, 210), "donut": (240, 90, 160), "orange": (240, 110, 20)}
 BLOCKS = ["red", "yellow", "green", "blue"]
 FOCAL = 452.0
 # Straight down from 468 mm: image right is world -y, image down is world -x.
@@ -100,6 +100,16 @@ def test_a_block_holding_up_the_end_of_a_bridge_stays_where_it_is():
     assert place_covered([glimpse], {"green": span}, {})["red"].y == span.y  # never seen before: the best guess
 
 
+def test_a_tall_thing_is_not_shorter_because_its_upper_half_is_out_of_sight():
+    """With a donut on it, the camera sees only the soda's lower half."""
+    soda = FIELD.thing("soda", 337, 2)
+    donut = FIELD.thing("donut", 344, 4, z=soda.top + 15)  # as the camera measures it, which is a little off
+    glimpse = FIELD.thing("soda", 360, 4, z=27 - soda.height / 2)
+    assert place_covered([glimpse], {"donut": donut}, {"soda": soda}) == {"soda": soda}
+    guess = place_covered([glimpse], {"donut": donut}, {})["soda"]  # never seen before
+    assert (guess.x, guess.y) == (donut.x, donut.y) and guess.top == pytest.approx(donut.bottom)
+
+
 def test_what_was_put_in_a_box_is_still_in_it():
     plum = FIELD.thing("plum", FIELD.boxes["basket"].x, FIELD.boxes["basket"].y)
     assert fill_in({}, {"plum": plum, "red": Thing("red", 450, 0, FIELD.z(0))}, ["plum", "red"], FIELD) == {"plum": plum}
@@ -110,3 +120,8 @@ def test_finds_things_of_other_sizes():
     found = find_things(*draw(blue, donut), CAMERA, FOCAL, ["blue", "donut"], FIELD)
     for thing in (blue, donut):
         assert (found[thing.name].x, found[thing.name].y, found[thing.name].z) == pytest.approx((thing.x, thing.y, thing.z), abs=3)
+
+
+def test_the_shady_side_of_the_basket_is_not_an_orange():
+    wall = [Thing("shade", x, -262.5, 8.0, width=5, height=40) for x in range(345, 500, 5)]
+    assert find_things(*draw(*wall), CAMERA, FOCAL, ["orange"], FIELD) == {}

@@ -43,35 +43,31 @@ You need a free [Viam](https://app.viam.com) account, and five minutes.
 3. **Switch it on.**
    - *In the cloud:* on the CONFIGURE tab, click **Simulate →**, then **Start simulation**. Give it two minutes to say **ONLINE**.
    - *On your computer* (a Mac with Apple silicon, or Linux on x86-64): click **Install →** and follow the steps.
-4. **Say something.** On the **CONTROL** tab, find **simjam-test**, open **DO COMMAND**, and send:
+4. **Say something.** Open **[talk-to-the-hand_hackathons.viamapplications.com](https://talk-to-the-hand_hackathons.viamapplications.com)**, log in with Viam, pick your machine, and talk, type, or click a suggestion. Drag the picture to look around.
 
-   ```json
-   {"command": "run"}
-   ```
-
-That's short for `Please build a traffic light`. To watch, open **overview-cam** on the same tab.
+   Or, on the machine's **CONTROL** tab, find **simjam-test**, open **DO COMMAND**, and send `{"command": "run"}`. That's short for `Please build a traffic light`. To watch, open **overview-cam** on the same tab.
 
 The first start downloads about 200 MB. The robot is ready when simjam-test says **READY**.
 
 ## Things to say
 
-```json
-{"command": "run", "say": "Please put the fruit in the basket"}
-```
-
 | Say this | And it… |
 | :-- | :-- |
-| Please build a traffic light | stacks green, yellow and red. This is what a plain `run` does |
-| Please put the fruit in the basket and the soda in the bin | does both |
+| Stack the blocks! | doesn't move. What's the magic word? |
+| Please stack the blocks | does |
 | Please put the fruit in the basket, throw away the trash, then stack the blocks | does all three, in that order |
 | Please put the donut on the soda | does that, first moving anything that's in the way |
 | Please swap the orange and the plum | swaps them |
+| Please put the soda to the left of the red block | makes room there, if there isn't any |
 | Please line up blue, red and green | puts them in a row, left to right |
+| Please make a rainbow | puts everything in an arch, in the order of the rainbow. It also does a smiley face, a circle, a pyramid and a V |
+| Please solve the Tower of Hanoi | takes seven moves, as it should |
 | Please tidy up | puts everything where it belongs |
 | Please hand me the donut | brings it to your side of the table |
 | Please wave, then take a bow | does both. It also nods, shakes its head and dances |
 | 请把水果放进篮子 | speaks some Chinese, too |
-| Stack the blocks! | doesn't move. What's the magic word? |
+
+These go in the web page, or in a command: `{"command": "run", "say": "Please make a rainbow"}`.
 
 ## Plug in your AI
 
@@ -112,6 +108,7 @@ Or it can take over the arm:
 | `{"command": "reset"}` | `{"reset": true, "seed": 2467}`. Arm home, everything scattered at random. Add `"seed": 2467` to get the same table again |
 | `{"command": "run"}` | `{"passed": true, "summary": "PASS: …", "metrics": {…}, "checks": […], "diary": […]}` |
 | `{"command": "status"}` | the last result, or how the round is going |
+| `{"command": "exam"}` | a score out of twelve: jobs in the style of the ones that robot AIs get tested on ([RoboTwin](https://robotwin-platform.github.io), [LIBERO](https://libero-project.github.io), RoboLab, RoboDojo), each on a new table. Takes about six minutes |
 
 The robot only knows what its wrist camera shows it. The referee only knows where the physics engine says things ended up. Neither asks the other, so a round can fail. To see it fail, let a gremlin in:
 
@@ -139,10 +136,12 @@ It's a Viam module, `hackathons:talk-to-the-hand`, and it works the arm, gripper
 | :-- | :-- |
 | the scene: things, colours, lights, cameras | [`machine-configs/mujoco.json`](machine-configs/mujoco.json) |
 | what it understands | [`src/hand/language.py`](src/hand/language.py) |
+| the web page | [`app/`](app): two files, no build step |
 | what counts as done | [`src/hand/goals.py`](src/hand/goals.py): facts such as “red is on blue” |
 | what it moves next | [`src/hand/planner.py`](src/hand/planner.py) |
 | how it sees | [`src/hand/vision.py`](src/hand/vision.py): colour and depth, no training |
 | how it moves | [`src/hand/robot.py`](src/hand/robot.py) and [`kinematics.py`](src/hand/kinematics.py) |
+| its showpieces | [`src/hand/pictures.py`](src/hand/pictures.py) |
 | its dance | [`src/hand/gestures.py`](src/hand/gestures.py). Please do |
 
 **To put something else on the table,** add it to `sim-world`'s `props`, then tell simjam-test about it in its attributes, along with anything else you want to keep:

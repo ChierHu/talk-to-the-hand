@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from hand.errors import NoRoomError, NotSeenError
 from hand.goals import SIDES, Fact, Step, check
-from hand.scene import Field, Scene, above, boxed, in_box
+from hand.scene import Box, Field, Scene, above, boxed, in_box
 
 GAP = 90.0  # mm between the middles of neighbours: room for the jaws
 CROWDED = 78.0  # mm; closer than this and the jaws might hit the neighbour
@@ -28,19 +28,24 @@ class Move:
     z: float  # of the thing's middle
     yaw: float
     why: str
+    aside: bool = False  # only to make room
 
 
 def next_move(step: Step, scene: Scene, before: Scene, field: Field) -> Move | None:
     """The next thing to do, or None when every fact holds."""
+    unmet: list[Fact] = []
     for fact in sorted(step, key=lambda f: _rank(f, step)):
         if fact[0] in ("still", "held"):
             continue
+        if unmet and _rank(fact, step) > _rank(unmet[0], step):
+            break
         for name in (part for part in fact[1:3] if isinstance(part, str) and part != "table" and part not in field.boxes):
             if name not in scene:
                 raise NotSeenError(f"I can't see the {name}")
         if not check(fact, scene, before, field)[0]:
-            return _toward(fact, step, scene, field)
-    return None
+            unmet.append(fact)
+    moves = [_toward(fact, step, scene, field) for fact in unmet]
+    return next((move for move in moves if not move.aside), moves[0] if moves else None)
 
 
 def _rank(fact: Fact, step: Step) -> float:
@@ -78,10 +83,9 @@ def _toward(fact: Fact, step: Step, scene: Scene, field: Field) -> Move:
         return Move(name, base.x, base.y, base.top + thing.height / 2, base.yaw, f"{name} goes on {base.name}")
     if kind == "in":
         box = field.boxes[rest[0]]
-        full = sum(in_box(t, box, field) for t in scene.values())
-        dx, dy = ((-1, -1), (1, 1), (1, -1), (-1, 1))[full % 4]
-        x, y = box.x + dx * 0.18 * box.inside, box.y + dy * 0.18 * box.inside
-        return Move(name, x, y, field.top + box.height + 20 + thing.height / 2, 0.0, f"{name} goes in the {rest[0]}")
+        x, y, room = _room_in(box, scene, field)
+        floor = box.floor if box.height <= 50 and room > 60 else box.height + 20  # set it down if there's space for it, or else drop it in
+        return Move(name, x, y, field.top + floor + thing.height / 2, 0.0, f"{name} goes in the {rest[0]}")
     if kind in SIDES or kind == "next_to":
         return _beside(kind, name, rest[0], scene, field)
     x, y, *z = rest
@@ -91,7 +95,7 @@ def _toward(fact: Fact, step: Step, scene: Scene, field: Field) -> Move:
         too_close = TOUCHING if other.name in placed else CROWDED
         if other.name != name and on_table and math.hypot(other.x - x, other.y - y) < too_close:
             top = (above(other.name, scene) or [other.name])[0]
-            return _aside(top, step, scene, field, f"it's where {name} should go")
+            return _aside(top, step, scene, field, f"it's where {name} should go", (x, y))
     return Move(name, x, y, z[0] if z else field.top + thing.height / 2, 0.0, f"{name} goes to its mark")
 
 
@@ -106,22 +110,33 @@ def _free(x: float, y: float, scene: Scene, field: Field, ignore: tuple[str, ...
     )
 
 
-def _aside(name: str, step: Step, scene: Scene, field: Field, why: str) -> Move:
-    """To the nearest open spot on the table that nothing else is meant for."""
+def _aside(name: str, step: Step, scene: Scene, field: Field, why: str, clear: tuple[float, float] | None = None) -> Move:
+    """To the nearest open spot on the table, well away from `clear`, and best of all one that nothing else is meant for."""
     marks = [(f[2], f[3]) for f in step if f[0] == "at" and f[1] != name]
     here = scene[name]
-    for gap in (GAP, CROWDED, TIGHT):
+    for gap, heed in ((GAP, True), (CROWDED, True), (TIGHT, True), (CROWDED, False), (TIGHT, False)):
         spots = [
             (x, y)
             for x in range(round(field.x[0]), round(field.x[1]) + 1, 20)
             for y in range(round(field.y[0]), round(field.y[1]) + 1, 20)
             if _free(x, y, scene, field, (name,), gap) and math.hypot(x - here.x, y - here.y) >= TIGHT
-            and all(math.hypot(x - mx, y - my) >= min(gap, CROWDED) for mx, my in marks)
+            and (clear is None or math.dist((x, y), clear) >= CROWDED)
+            and (not heed or all(math.hypot(x - mx, y - my) >= min(gap, CROWDED) for mx, my in marks))
         ]
         if spots:
             x, y = min(spots, key=lambda spot: math.hypot(spot[0] - here.x, spot[1] - here.y))
-            return Move(name, x, y, field.top + here.height / 2, 0.0, f"{name} goes aside: {why}")
+            return Move(name, x, y, field.top + here.height / 2, 0.0, f"{name} goes aside: {why}", aside=True)
     raise NoRoomError(f"there is no free spot on the table for {name}")
+
+
+def _room_in(box: Box, scene: Scene, field: Field) -> tuple[float, float, float]:
+    """The place in a box that's furthest from whatever is in it already, and how far that is."""
+    there = [t for t in scene.values() if in_box(t, box, field)]
+    side = 0.22 * box.inside
+    spots = [(box.x - side, box.y), (box.x + side, box.y), (box.x, box.y - side), (box.x, box.y + side)]
+    room = [min((math.hypot(t.x - x, t.y - y) for t in there), default=999.0) for x, y in spots]
+    best = max(range(len(spots)), key=lambda i: room[i])
+    return *spots[best], room[best]
 
 
 def _beside(kind: str, name: str, other: str, scene: Scene, field: Field) -> Move:

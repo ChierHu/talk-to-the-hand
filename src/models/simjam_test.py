@@ -3,16 +3,19 @@
     {"command": "reset"}                                 scatter everything (add "seed" to replay a table)
     {"command": "run"}                                   "Please build a traffic light"
     {"command": "run", "say": "Please take a bow"}       whatever you like
+    {"command": "exam"}                                  a dozen jobs that robots get tested on, one after another
     {"command": "status"}                                the last result, or how the current round is going
     {"command": "look"}                                  what the robot sees, and where
+    {"command": "eye"}                                   the same as a picture: a JPEG, in base64
     {"command": "help"}                                  everything a person or a chatbot needs to know
 """
 
 import asyncio
+import base64
 import os
 import time
 from pathlib import Path
-from typing import ClassVar, Mapping, Optional, Sequence, Tuple
+from typing import ClassVar, Coroutine, Mapping, Optional, Sequence, Tuple
 
 from typing_extensions import Self
 from viam.components.arm import Arm
@@ -30,7 +33,8 @@ from viam.services.motion import Motion
 from viam.utils import ValueTypes, struct_to_dict
 
 from hand.errors import BusyError, HandError
-from hand.game import DEFAULT_ORDER, GREMLINS, Game
+from hand.eye import mark
+from hand.game import DEFAULT_ORDER, EXAM, GREMLINS, Game
 from hand.manual import manual
 from hand.playbook import Playbook
 from hand.robot import Robot
@@ -39,7 +43,7 @@ from hand.scene import KINDS, Field, Kind, in_box, rests_on
 LOGGER = getLogger(__name__)
 
 # The resources a machine has to have, and what they are called unless the config says otherwise.
-NEEDS = {"world": (GenericComponent, "sim-world"), "arm": (Arm, "arm"), "gripper": (Gripper, "gripper"), "camera": (Camera, "cam")}
+NEEDS = {"world": (GenericComponent, "sim-world"), "arm": (Arm, "arm"), "gripper": (Gripper, "gripper"), "camera": (Camera, "wrist-cam")}
 
 
 class SimJamTest(Generic, EasyResource):
@@ -81,17 +85,38 @@ class SimJamTest(Generic, EasyResource):
         return {"reset": True, "seed": await self.game.deal(seed)}
 
     async def run(self, command: Mapping[str, ValueTypes]) -> dict:
-        """Play a round, time it, and keep the result for `status`.
+        """Play a round, time it, and keep the result for `status`."""
+        return await self._one_at_a_time(self._round(command))
 
-        The round is its own task, so the robot finishes it even if whoever asked hangs up.
-        """
+    async def exam(self, seed: float = 1) -> dict:
+        """Every job in EXAM, each on a table of its own."""
+        return await self._one_at_a_time(self._exam(int(seed)))
+
+    async def _one_at_a_time(self, work: Coroutine) -> dict:
+        """Do it as a task of its own, so that the robot finishes even if whoever asked hangs up."""
         if self.task is not None and not self.task.done():
+            work.close()
             raise BusyError("I'm in the middle of a round. Ask for `status`, or `reset` to stop.")
-        self.task = asyncio.create_task(self._round(command))
+        self.task = asyncio.create_task(work)
         await asyncio.wait([self.task])
         if self.task.cancelled():
             return {"passed": False, "summary": "FAIL: stopped by a reset", "metrics": {}}
         return self.task.result()
+
+    async def _exam(self, seed: int) -> dict:
+        start, marks = time.monotonic(), []
+        for i, (job, say) in enumerate(EXAM):
+            await self.game.deal(seed + i)
+            result = await self._round({"say": say})
+            marks.append({"job": job, "say": say, "passed": result["passed"], "run_time_s": result["metrics"]["run_time_s"], "why": result["summary"]})
+        good = sum(mark["passed"] for mark in marks)
+        passed = good == len(marks)
+        failed = "".join(f"; not {mark['say']!r}" for mark in marks if not mark["passed"])
+        self.last_result = {
+            "passed": passed, "summary": f"{'PASS' if passed else 'FAIL'}: {good} out of {len(marks)}{failed}",
+            "metrics": {"run_time_s": round(time.monotonic() - start, 2), "jobs": len(marks), "jobs_passed": good}, "exam": marks,
+        }
+        return self.last_result
 
     async def _round(self, command: Mapping[str, ValueTypes]) -> dict:
         start, sim_start = time.monotonic(), await self._sim_time()
@@ -132,6 +157,13 @@ class SimJamTest(Generic, EasyResource):
             "not_seen": [name for name in self.game.names if name not in scene],
         }
 
+    async def eye(self) -> dict:
+        """The last look through the wrist camera, with everything the robot made out marked on it."""
+        robot = self.game.robot
+        if robot.sight is None:
+            await robot.see()
+        return {"picture": base64.b64encode(mark(robot.sight, self.game.field, self.game.plan)).decode()}
+
     async def do_command(
         self,
         command: Mapping[str, ValueTypes],
@@ -144,10 +176,14 @@ class SimJamTest(Generic, EasyResource):
             return await self.reset(command.get("seed"))
         if cmd == "run":
             return await self.run(command)
+        if cmd == "exam":
+            return await self.exam(command.get("seed", 1))
         if cmd == "status":
             return await self.status()
         if cmd == "look":
             return await self.look()
+        if cmd == "eye":
+            return await self.eye()
         if cmd == "help":
             return manual(self.game.field, GREMLINS, self.game.playbook)
-        raise ValueError(f"Unknown command {cmd!r}. Use reset, run, status, look or help.")
+        raise ValueError(f"Unknown command {cmd!r}. Use reset, run, exam, status, look, eye or help.")
