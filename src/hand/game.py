@@ -23,7 +23,7 @@ from hand.moves import read_moves
 from hand.planner import Move, next_move
 from hand.playbook import Playbook
 from hand.robot import OPEN, Robot
-from hand.scene import Field, Scene, Thing, off_table
+from hand.scene import Field, Scene, Thing, off_table, settle
 
 LOGGER = getLogger(__name__)
 
@@ -177,6 +177,7 @@ class Game:
         """Do one step, then have the referee check it."""
         if is_gesture(step):
             return await self.gesture(step)
+        await self.put_down()
         await self.make_true(step, before)
         if self.gremlin == "thief":
             self.gremlin = None
@@ -211,7 +212,7 @@ class Game:
                 raise EmptyHandedError(f"I'm not holding anything to {' '.join(str(part) for part in move)}")
             carried, self.came_from = self.where(self.came_from, rest), None
             await robot.place(carried, without(carried.name, robot.memory))
-            robot.memory[carried.name] = carried
+            robot.memory[carried.name] = settle(carried, field)
         elif kind == "reach":
             await robot.reach(Tip(*rest))
         else:
@@ -245,7 +246,7 @@ class Game:
                 await self.robot.pick(scene[move.thing], scene)
                 goes = replace(scene[move.thing], x=move.x, y=move.y, z=move.z, yaw=move.yaw)
                 await self.robot.place(goes, without(move.thing, scene))
-                self.robot.memory[move.thing] = goes
+                self.robot.memory[move.thing] = settle(goes, self.field)
                 self.moves += 1
             except (GraspFailedError, BlockedError) as miss:
                 if isinstance(miss, BlockedError):

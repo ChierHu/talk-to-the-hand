@@ -113,6 +113,7 @@ def plain(sentence: str) -> str:
             text = re.sub(pattern, words, text)
     text = re.sub(r"[,，]", " and ", text).translate(str.maketrans("。；！？：’", ".;!? '"))
     text = re.sub(r"\b(after that|afterwards|next and)\b", " then ", text)
+    text = re.sub(r"\b(?:pick up|pick|grab|take|get|lift) (.+?) and (?:then )?(put|place|drop|throw|move|set) (?:it|them) ", r"\2 \1 ", text)
     return re.sub(r"\s+", " ", text).strip()
 
 

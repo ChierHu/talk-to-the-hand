@@ -110,6 +110,14 @@ def boxed(thing: Thing, field: Field) -> bool:
     return any(in_box(thing, box, field) for box in field.boxes.values())
 
 
+def settle(thing: Thing, field: Field) -> Thing:
+    """Where it ends up if it's let go over a box: at the bottom."""
+    for box in field.boxes.values():
+        if max(abs(thing.x - box.x), abs(thing.y - box.y)) <= box.inside / 2:
+            return replace(thing, z=field.top + box.floor + thing.height / 2)
+    return thing
+
+
 def on_table(thing: Thing, field: Field) -> bool:
     return abs(thing.bottom - field.top) < 10 and not boxed(thing, field)
 

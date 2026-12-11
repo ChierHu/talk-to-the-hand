@@ -133,7 +133,8 @@ def _room_in(box: Box, scene: Scene, field: Field) -> tuple[float, float, float]
     """The place in a box that's furthest from whatever is in it already, and how far that is."""
     there = [t for t in scene.values() if in_box(t, box, field)]
     side = 0.22 * box.inside
-    spots = [(box.x - side, box.y), (box.x + side, box.y), (box.x, box.y - side), (box.x, box.y + side)]
+    ways = [(-1, 0), (1, 0), (0, -1), (0, 1)] if box.height <= 50 else [(-1, -1), (1, 1), (1, -1), (-1, 1)]
+    spots = [(box.x + dx * side, box.y + dy * side) for dx, dy in ways]
     room = [min((math.hypot(t.x - x, t.y - y) for t in there), default=999.0) for x, y in spots]
     best = max(range(len(spots)), key=lambda i: room[i])
     return *spots[best], room[best]

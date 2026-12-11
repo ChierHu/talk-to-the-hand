@@ -90,6 +90,8 @@ FRUIT_IN = [["in", "orange", "basket"], ["in", "plum", "basket"]]
 @pytest.mark.parametrize("sentence, steps", [
     ("put the fruit in the basket", [FRUIT_IN]),
     ("put all the fruit into the fruit basket", [FRUIT_IN]),
+    ("pick up the soda and place it in the basket", [[["in", "soda", "basket"]]]),
+    ("grab the red block and put it on the blue one", [[["on", "red", "blue"]]]),
     ("put the fruit in the basket and the soda in the bin", [[*FRUIT_IN, ["in", "soda", "bin"]]]),
     ("put the fruit in the basket and throw the soda in the bin", [FRUIT_IN, [["in", "soda", "bin"]]]),
     ("put the fruit in the basket, throw away the trash, then stack the blocks", [

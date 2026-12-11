@@ -6,7 +6,7 @@ import pytest
 
 from hand.planner import next_move
 from hand.robot import FINGER, Robot
-from hand.scene import Field, apart
+from hand.scene import Field, apart, boxed, settle
 
 FIELD = Field()
 ROBOT = Robot(None, None, None, None, FIELD)
@@ -47,3 +47,17 @@ def test_puts_the_second_fruit_in_the_basket_next_to_the_first():
     assert apart(there, scene["plum"]) > (there.width + scene["plum"].width) / 2
     assert there.bottom < FIELD.top + 15  # set down on the floor of it rather than dropped, which makes it roll
     assert clear_of_the_walls(there, ROBOT.jaw_yaw(there, scene))
+
+
+def test_drops_four_blocks_in_the_bin_without_one_landing_on_another():
+    scene, spots = {n: FIELD.thing(n, 360, 60 * i) for i, n in enumerate(("red", "yellow", "green", "blue"))}, []
+    for name in list(scene):
+        move = next_move([["in", name, "bin"]], scene, scene, FIELD)
+        scene[name] = FIELD.thing(name, move.x, move.y, FIELD.top + 25)
+        spots.append(scene[name])
+    assert all(apart(a, b) > 50 for i, a in enumerate(spots) for b in spots[:i])
+
+
+def test_knows_that_what_it_dropped_fell_to_the_bottom():
+    assert boxed(settle(FIELD.thing("red", 420, 300, 108), FIELD), FIELD)
+    assert settle(FIELD.thing("red", 420, 0, 108), FIELD).z == 108

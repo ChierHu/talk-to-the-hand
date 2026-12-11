@@ -69,6 +69,18 @@ The first start downloads about 200 MB. The robot is ready when simjam-test says
 
 These go in the web page, or in a command: `{"command": "run", "say": "Please make a rainbow"}`.
 
+## How it sees
+
+| Camera | Where it is | Who looks through it |
+| :-- | :-- | :-- |
+| `wrist-cam` | On the arm's wrist. Colour and depth, like the RealSense on a real xArm | The robot. It's the only thing the robot knows the world by |
+| `robot-eye` | The same picture, with what the robot recognised, and an arrow for what it'll do next | You, to see what it's thinking |
+| `overview-cam` | In front of the table, on a crane you can swing around | You. The robot never sees it |
+
+<img src="docs/robot-eye.jpg" width="640" alt="The wrist camera's picture: a labelled box around each thing on the table.">
+
+Before every move, it takes one picture and looks for things the way you would: by colour. Depth turns that into millimetres, and Viam's frame system knows where the wrist is, so it needs no training and no calibration. If something's hidden or out of the picture, it goes and looks from four other places.
+
 ## Plug in your AI
 
 Anything that can call a Viam machine can play. It only has to pass on what you said. If you ask for something the robot doesn't know, the AI sends `{"command": "help"}`, reads the manual, and works out the moves.
@@ -108,6 +120,7 @@ Or it can take over the arm:
 | `{"command": "reset"}` | `{"reset": true, "seed": 2467}`. Arm home, everything scattered at random. Add `"seed": 2467` to get the same table again |
 | `{"command": "run"}` | `{"passed": true, "summary": "PASS: …", "metrics": {…}, "checks": […], "diary": […]}` |
 | `{"command": "status"}` | the last result, or how the round is going |
+| `{"command": "look"}` | where the robot sees each thing, in mm |
 | `{"command": "exam"}` | a score out of twelve: jobs in the style of the ones that robot AIs get tested on ([RoboTwin](https://robotwin-platform.github.io), [LIBERO](https://libero-project.github.io), RoboLab, RoboDojo), each on a new table. Takes about six minutes |
 
 The robot only knows what its wrist camera shows it. The referee only knows where the physics engine says things ended up. Neither asks the other, so a round can fail. To see it fail, let a gremlin in:
@@ -139,7 +152,7 @@ It's a Viam module, `hackathons:talk-to-the-hand`, and it works the arm, gripper
 | the web page | [`app/`](app): two files, no build step |
 | what counts as done | [`src/hand/goals.py`](src/hand/goals.py): facts such as “red is on blue” |
 | what it moves next | [`src/hand/planner.py`](src/hand/planner.py) |
-| how it sees | [`src/hand/vision.py`](src/hand/vision.py): colour and depth, no training |
+| how it sees | [`src/hand/vision.py`](src/hand/vision.py): colour and depth, no training; [`eye.py`](src/hand/eye.py) draws it |
 | how it moves | [`src/hand/robot.py`](src/hand/robot.py) and [`kinematics.py`](src/hand/kinematics.py) |
 | its showpieces | [`src/hand/pictures.py`](src/hand/pictures.py) |
 | its dance | [`src/hand/gestures.py`](src/hand/gestures.py). Please do |
