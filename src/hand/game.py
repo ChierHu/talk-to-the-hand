@@ -192,7 +192,10 @@ class Game:
             try:
                 steps = self.meaning(said, scene)
             except UnknownSentenceError:
-                planned, steps = await self.fetch(said, scene)
+                fetched = await self.fetch(said, scene)
+                if fetched is None:
+                    raise  # it still doesn't know how: say so, so that the page can hand it to Astra
+                planned, steps = fetched
         checks: list[dict] = []
         for move in planned:
             await self.make_move(move)
@@ -207,13 +210,13 @@ class Game:
             self.playbook.learn(said, goal)
         return result
 
-    async def fetch(self, said: str, scene: Scene) -> tuple[list, list[Step]]:
-        """'Put A in B' about things it was never taught: find them by size, then plan the moves itself."""
+    async def fetch(self, said: str, scene: Scene) -> tuple[list, list[Step]] | None:
+        """'Put A in B' about things it was never taught: find them by size, then plan the moves itself. None if that isn't what was said."""
         await self.robot.survey()
         clutter = {name: self.met.get(name) or self.clutter[name] for name in [*self.out, *self.met]}
         plan = plan_fetch(said, clutter, self.robot.objects, scene, self.field.top)
         if plan is None:
-            raise UnknownSentenceError(said)
+            return None
         moves, goal = plan
         self.note(f"Never taught this, so I went by size: {moves}")
         return read_moves(moves, self.known, self.field), read_goal(goal, self.known)

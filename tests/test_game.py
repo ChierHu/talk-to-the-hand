@@ -107,3 +107,20 @@ def test_a_thing_added_while_playing_can_be_met_and_judged():
     met, truth = asyncio.run(meet())
     assert met == {"name": "duck", "width": 50, "height": 60}
     assert truth["duck"].width == 50
+
+
+def test_fetching_nothing_leaves_the_sentence_unknown():
+    """So the robot says it doesn't know how, which is what the page looks for to hand the job to Astra."""
+    class Looker(Robot):
+        objects: list = []
+
+        async def survey(self):
+            return {}
+
+    async def fetch():
+        game = Game(Looker(), World(), FIELD)
+        game.settled = lambda: asyncio.sleep(0)
+        await game.deal(1)
+        return await game.fetch("flip the blue cylinder", {})
+
+    assert asyncio.run(fetch()) is None
