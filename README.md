@@ -2,27 +2,29 @@
 
 # 🤚 Talk to the Hand
 
-### A robot arm you boss around in plain words.<br>It won't move unless you say *please*.
+### A robot-use agent for Viam. GPT Astra, Claude, or any coding agent drives the arm.<br>No training, no tasks, no VLA. And it won't move unless you say *please*.
 
-Talk to it through **ChatGPT**, **Claude**, or your own microphone.<br>
-No GPU, no API key, nothing to install.
+Talk to it, type to it, or let Claude Code, Codex or Cursor work it like a codebase.<br>
+Whatever is on the table, the model works out what to do; physics says whether it worked.
 
 <img src="docs/demo.gif" width="800" alt="Told 'Stack the blocks!', the robot arm doesn't move: nobody said please. Told 'Please stack the blocks', it does.">
 
 **[▶ Video: 47 seconds](https://github.com/ChierHu/talk-to-the-hand/blob/main/docs/demo.mp4)** (speeded up three times where it says 3×)
 
-**[Run it](#run-it)  ·  [Things to say](#things-to-say)  ·  [Plug in your AI](#plug-in-your-ai)  ·  [The test](#the-test)  ·  [Make it yours](#make-it-yours)**
+**[Run it](#run-it)  ·  [Let an agent drive](#let-an-agent-drive)  ·  [Things to say](#things-to-say)  ·  [Plug in your AI](#plug-in-your-ai)  ·  [The test](#the-test)  ·  [Make it yours](#make-it-yours)**
 
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0071e3?style=flat-square)
 ![Simulator: MuJoCo](https://img.shields.io/badge/simulator-MuJoCo-34c759?style=flat-square)
 ![Built on Viam](https://img.shields.io/badge/built%20on-Viam-ff9f0a?style=flat-square)
-![No GPU, no API key](https://img.shields.io/badge/no%20GPU-no%20API%20key-ff3b30?style=flat-square)
+![No training](https://img.shields.io/badge/no%20training-no%20VLA-ff3b30?style=flat-square)
 
 </div>
 
 ## Why
 
-AI models know what they want to do. They're just no good with their hands.
+The best AI models can already work a robot, the way they work a codebase: look, think, try, check, try again. [HexaShell](https://github.com/HexaFuture/HexaShell), [OpenRUA](https://openrua.sh), [Auriga](https://auriga.stelledge.com), [Kinex](https://kinex-agent.org) and [Hebbian's RUA](https://github.com/Hebbian-Robotics/rua) show it, with no VLA and no training. This brings the same idea to every Viam machine.
+
+They still need a robot that does what they mean and tells the truth about what happened.
 
 The best of them at driving a robot by itself gets [44% on Robo-bench](https://www.vals.ai/benchmarks/robo_bench). On a real arm, the top models take [about half an hour](https://artificialanalysis.ai/articles/aa-robotics) over a small job on a table, and then they may well tell you it's done when it isn't.
 
@@ -30,8 +32,8 @@ So here, everyone does what they're good at:
 
 | | | |
 | :-: | :-- | :-- |
-| 🧠 | **What to do** | Any AI you like, such as GPT Astra or Claude Fable. Or none: the robot understands plenty by itself. |
-| 🦾 | **How to do it** | The arm. It finds things with the camera on its wrist, makes one move, and looks again. Drop something or bump it, and that's just the next thing to fix. |
+| 🧠 | **What to do** | GPT-6.2 Astra by default, or Claude Fable 5.2, or Claude Code, Codex and Cursor. It sees the wrist camera's picture and a map of everything on the table, known or not. |
+| 🦾 | **How to do it** | The arm, with a handful of moves: pick (by name, or whatever stands at x, y), put, reach, jaws. It finds things by depth, makes one move, and looks again. Drop something or bump it, and that's just the next thing to fix. |
 | ⚖️ | **Did it work?** | A referee that believes neither of them and asks the physics engine. |
 
 And the robot learns. When an AI works out something new and the referee passes it, the robot remembers. Next time, anyone can ask for it, with no AI at all.
@@ -50,6 +52,25 @@ You need a free [Viam](https://app.viam.com) account, and five minutes.
    Or, on the machine's **CONTROL** tab, find **simjam-test**, open **DO COMMAND**, and send `{"command": "run"}`. That's short for `Please build a traffic light`. To watch, open **overview-cam** on the same tab.
 
 The first start downloads about 200 MB. The robot is ready when simjam-test says **READY**.
+
+## Let an agent drive
+
+Every new table has blocks, fruit and a soda on it, and three everyday things picked at random: a cup, an egg, a pill bottle, salt, tape or a sponge. Nobody taught the robot what they are. The model works them out from the picture.
+
+[`agent/hand.py`](agent/hand.py) turns the robot into something a coding agent already knows how to use, and [`agent/AGENTS.md`](agent/AGENTS.md) tells it how. Open this repo in Claude Code, Codex or Cursor and say *"put the salt in the basket"*. It runs:
+
+```sh
+python agent/hand.py look          # a map of everything on the table, plus see.jpg and room.jpg
+python agent/hand.py do '[["pick", 614, -79], ["put", "basket"]]' '[["in", "salt", "basket"]]'
+```
+
+```
+PASS: made all 2 moves; salt is in the basket          (6.6 s, on Viam's cloud simulator)
+```
+
+<img src="docs/agent-salt.jpg" width="640" alt="The salt cellar, which the robot had never seen, is in the basket.">
+
+The web page does the same with **GPT-6.2 Astra** (or Claude Fable 5.2, from the 🧠 menu) through your own [OpenRouter](https://openrouter.ai) key, which stays in your browser. If a try fails, the model gets the referee's reason and tries another way. The AI assistant in the Viam app needs no key at all (see [Plug in your AI](#plug-in-your-ai)).
 
 ## Things to say
 
