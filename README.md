@@ -9,6 +9,8 @@ No GPU, no API key, nothing to install.
 
 <img src="docs/demo.gif" width="800" alt="Told 'Stack the blocks!', the robot arm doesn't move: nobody said please. Told 'Please stack the blocks', it does.">
 
+**[▶ Video: 47 seconds](https://github.com/ChierHu/talk-to-the-hand/blob/main/docs/demo.mp4)** (speeded up three times where it says 3×)
+
 **[Run it](#run-it)  ·  [Things to say](#things-to-say)  ·  [Plug in your AI](#plug-in-your-ai)  ·  [The test](#the-test)  ·  [Make it yours](#make-it-yours)**
 
 ![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0071e3?style=flat-square)
