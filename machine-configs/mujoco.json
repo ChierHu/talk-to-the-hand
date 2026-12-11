@@ -76,21 +76,21 @@
       "api": "rdk:component:generic",
       "model": "viam-labs:mujoco-sim:obstacle",
       "frame": {"parent": "world", "translation": {"x": 300, "y": 0, "z": -32.0}, "geometry": {"type": "box", "x": 1100, "y": 1300, "z": 40}},
-      "attributes": {"world": "sim-world", "color": [0.15, 0.17, 0.2], "texture": "${packages.module.hackathons_simon-says}/cell/mat.png"}
+      "attributes": {"world": "sim-world", "color": [0.15, 0.17, 0.2], "texture": "${packages.module.m_hackathons_simon-says}/cell/mat.png"}
     },
     {
       "name": "arm",
       "api": "rdk:component:arm",
       "model": "viam-labs:mujoco-sim:arm",
       "frame": {"parent": "world"},
-      "attributes": {"world": "sim-world", "mjcf": "${packages.module.hackathons_simon-says}/cell/xarm6.xml", "visual_models": true, "max_joint_deg_s": 150}
+      "attributes": {"world": "sim-world", "mjcf": "${packages.module.m_hackathons_simon-says}/cell/xarm6.xml", "visual_models": true, "max_joint_deg_s": 150}
     },
     {
       "name": "gripper",
       "api": "rdk:component:gripper",
       "model": "viam-labs:mujoco-sim:gripper",
       "frame": {"parent": "arm", "translation": {"x": 0, "y": 0, "z": 160.6}},
-      "attributes": {"world": "sim-world", "mount": "arm", "mjcf": "${packages.module.hackathons_simon-says}/cell/gripper.xml"}
+      "attributes": {"world": "sim-world", "mount": "arm", "mjcf": "${packages.module.m_hackathons_simon-says}/cell/gripper.xml"}
     },
     {
       "name": "cam",
