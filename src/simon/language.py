@@ -1,0 +1,244 @@
+"""Plain sentences to goals, with no AI model and no internet: English, and some Chinese.
+
+It knows a few dozen ways of asking. For anything else, let a chatbot do the
+thinking: it can send `run` a goal of its own (see simon.goals).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from simon.errors import UnknownSentenceError
+from simon.goals import Step
+from simon.scene import Field, Scene
+
+# "Simon says", what speech-to-text makes of it on a noisy day, and the Chinese name of the game.
+MAGIC = re.compile(r"\b(?:s[ai][iy]?mon['’]?s?|salmon|simone)[\s,:]+(?:says?|said|sez|size)\b|(?:老师|西蒙|simon)\s*[说說]", re.I)
+
+_CHINESE = [
+    ("红绿灯|交通灯", " traffic light "), ("彩虹", " rainbow "), ("金字塔", " pyramid "), ("红色|红", " red "), ("黄色|黄", " yellow "),
+    ("绿色|绿", " green "), ("蓝色|蓝", " blue "), ("所有|全部|四个|每个", " all "), ("除了", " except "), ("其他|其余|剩下", " rest "),
+    ("然后|接着|之后", " then "), ("和|跟|与|、", " and "), ("叠|摞|堆|塔", " stack "), ("排成|一排|一行|一列", " line "),
+    ("交换|对调|互换", " swap "), ("拆|推倒|分开|散开", " take apart "), ("挥手|招手|打招呼", " wave "), ("点头", " nod "),
+    ("摇头", " shake your head "), ("鞠躬", " bow "), ("跳舞|跳个舞", " dance "), ("指", " point at "), ("别动|不许动|不要动|站住", " freeze "),
+    ("收拾|打扫|清理", " tidy up "), ("拿起|举起|抓起", " pick up "), ("积木|方块", " block "),
+]
+_AT_BLOCK = r"(?:放|移|搬|摆|丢|扔|收)?(?:在|到|进)\s*(red|yellow|green|blue)\s*的?\s*(?:block)?\s*的?\s*"
+_CHINESE_PLACES = [
+    (_AT_BLOCK + "(?:上面|上边|上|顶)", r" on \1 "), (_AT_BLOCK + "(?:左边|左面|左侧|左)", r" left of \1 "),
+    (_AT_BLOCK + "(?:右边|右面|右侧|右)", r" right of \1 "), (_AT_BLOCK + "(?:前面|前边|前)", r" in front of \1 "),
+    (_AT_BLOCK + "(?:后面|后边|后)", r" behind \1 "), (_AT_BLOCK + "(?:旁边|边上|旁)", r" next to \1 "),
+    ("(?:放|丢|扔|收)?(?:在|到|进)?\\s*(?:盒子|箱子|垃圾桶|桶|篮子)(?:里面|里)?", " in the bin "),
+    ("(?:放|移|搬)?(?:在|到|回)\\s*桌(?:子|面)?上?", " on the table "),
+]
+
+_VERBS = "put|place|stack|build|make|move|wave|nod|bow|dance|point|pick|line|swap|tidy|clean|clear|throw|drop|knock|take|touch|shake"
+_WORDS = [
+    (r"on(?:to)? (?:the )?(?:table|desk|floor|ground)", "TABLE"),
+    (r"(?:in|into|inside|to) (?:the )?(?:bin|box|basket|trash|bucket|container)|away", "BIN"),
+    (r"(?:to |on )?(?:the )?left(?: side)? of", "left_of"),
+    (r"(?:to |on )?(?:the )?right(?: side)? of", "right_of"),
+    (r"in front of", "in_front_of"),
+    (r"behind|in back of", "behind"),
+    (r"next to|beside|near|close to|alongside", "next_to"),
+    (r"on top of|onto|on top|atop|over|above|upon|on", "on"),
+    (r"except(?: for)?|but not|but|other than|apart from", "EXCEPT"),
+    (r"rest|others?|remaining", "REST"),
+    (r"everything|everyone|all|each", "ALL"),
+    (r"and", "AND"),
+]
+_RELATIONS = ("left_of", "right_of", "in_front_of", "behind", "next_to", "on")
+_NUDGES = {"left": (0, -1), "right": (0, 1), "forward": (1, 0), "closer": (1, 0), "back": (-1, 0), "backward": (-1, 0)}
+_GESTURES = [
+    ("wave", r"\bwav(e|ing)|\bhello\b|\bsay hi\b|\bgoodbye\b"), ("bow", r"\bbow\b|\bcurtsy"), ("dance", r"\bdanc|\bboogie|\bparty"),
+    ("shake", r"\bshake\b|\bsay no\b"), ("nod", r"\bnod|\bsay yes\b"),
+]
+_FREEZE = r"\b(freeze|don'?t move|do not move|(stand|hold|stay|be|keep) still|do nothing|stop(?! ?light))\b"
+_COUNTS = {"two": 2, "three": 3, "four": 4, "2": 2, "3": 3, "4": 4}
+
+
+@dataclass(frozen=True)
+class Order:
+    """What was heard."""
+
+    said: str
+    simon: bool  # did Simon say?
+    steps: list[Step]
+
+
+def simon_said(sentence: str) -> bool:
+    return bool(MAGIC.search(sentence))
+
+
+def wants_nothing(sentence: str) -> bool:
+    """Is it an order not to move?"""
+    return bool(re.search(_FREEZE, _plain(sentence)))
+
+
+def understand(sentence: str, scene: Scene, field: Field, names: list[str]) -> Order:
+    """Turn a sentence into steps. `scene` is where the blocks are now, for "swap" and the like."""
+    text = _plain(sentence)
+    clauses = [c.strip() for c in re.split(rf"\bthen\b|[.;!?]|\band (?=(?:{_VERBS})\b)", text)]
+    steps = [step for c in clauses if c and (step := _clause(c, text, scene, field, names)) is not None]
+    if not steps:
+        raise UnknownSentenceError(
+            f"I don't know how to do {sentence.strip()!r} on my own. Try \"Simon says stack everything\", "
+            "or ask a chatbot: it can send me a goal (see help)."
+        )
+    return Order(sentence, simon_said(sentence), steps)
+
+
+def _plain(sentence: str) -> str:
+    """Lower case, magic words gone, Chinese turned into English keywords."""
+    text = MAGIC.sub(" ", sentence).lower()
+    if re.search(r"[一-鿿]", text):
+        for pattern, words in _CHINESE + _CHINESE_PLACES:
+            text = re.sub(pattern, words, text)
+    text = re.sub(r"[,，]", " and ", text).translate(str.maketrans("。；！？：’", ".;!? '"))
+    text = re.sub(r"\b(after that|afterwards|next and)\b", " then ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _clause(clause: str, text: str, scene: Scene, field: Field, names: list[str]) -> Step | None:
+    """One thing to do, or None if it means nothing to us."""
+    if re.search(_FREEZE, clause):
+        return []
+    tokens = _tokens(clause, names)
+    if "REST" in tokens:
+        rest = [n for n in names if not re.search(rf"\b{n}\b", text)]
+        tokens = [t for token in tokens for t in (rest if token == "REST" else [token])]
+    blocks = _blocks(tokens, names)
+
+    def has(pattern: str) -> bool:
+        return bool(re.search(pattern, clause))
+
+    if has(r"\bpoint|\btouch\b|\bwhere|\bfind\b") and blocks:
+        return [["point_at", blocks[0]]]
+    if has(r"traffic.?light|stop.?light"):
+        return tower([n for n in ("green", "yellow", "red") if n in names])
+    if has(r"\b(swap|switch|exchange|trade)\b") and len(blocks) == 2:
+        a, b = (scene[n] for n in blocks)
+        return [["at", a.name, b.x, b.y, b.z], ["at", b.name, a.x, a.y, a.z]]
+    if has(r"take .*(apart|down)|unstack|knock|spread|separate|break .*(up|down)|flatten"):
+        return [["on", n, "table"] for n in blocks or names]
+    if "BIN" in tokens or has(r"\b(tidy|clean|clear)\b"):
+        return [["in", n, "bin"] for n in blocks or names]
+    relations = _relations(tokens, names)
+    if relations:
+        return relations
+    if has(r"pyramid"):
+        return pyramid([*blocks, *(n for n in names if n not in blocks)][:3], field)
+    if has(r"rainbow|\b(line|row|lined)\b"):
+        return row(blocks or [n for n in ("red", "yellow", "green", "blue") if n in names], field)
+    if "TABLE" in tokens and blocks:
+        return [["on", n, "table"] for n in blocks]
+    if has(r"\bbetween\b") and len(blocks) == 3:
+        a, b = scene[blocks[1]], scene[blocks[2]]
+        return [["at", blocks[0], (a.x + b.x) / 2, (a.y + b.y) / 2]]
+    if has(r"stack|tower|pile|build|skyscraper"):
+        return _tower_of(clause, blocks, names)
+    if len(blocks) == 1:
+        return _one(clause, scene[blocks[0]] if blocks[0] in scene else None, blocks[0], field)
+    return next(([[word]] for word, pattern in _GESTURES if re.search(pattern, clause)), None)
+
+
+def _one(clause: str, block, name: str, field: Field) -> Step | None:
+    """Things to do with a single block."""
+    middle = sum(field.x) / 2, sum(field.y) / 2
+    if re.search(r"pick .*up|pick up|\blift|\bgrab|\bhold|\braise", clause):
+        return [["held", name]]
+    if re.search(r"\b(hand|give|bring|pass) ", clause):
+        return [["at", name, field.x[1], middle[1]]]
+    if re.search(r"\b(middle|cent(er|re))\b", clause):
+        return [["at", name, *middle]]
+    for word, (dx, dy) in _NUDGES.items():
+        if block is not None and re.search(rf"\b{word}s?\b", clause):
+            x = min(max(block.x + 100 * dx, field.x[0]), field.x[1])
+            y = min(max(block.y + 100 * dy, field.y[0]), field.y[1])
+            return [["at", name, x, y]]
+    return None
+
+
+def _tower_of(clause: str, blocks: list[str], names: list[str]) -> Step | None:
+    """A tower in the order the blocks were named, from the ground up."""
+    order = list(blocks) if len(blocks) > 1 else [n for n in ("blue", "green", "yellow", "red") if n in names]
+    count = next((n for word, n in _COUNTS.items() if re.search(rf"\b{word}\b", clause)), len(order))
+    if len(blocks) < 2:
+        order = order[-count:]
+    if re.search(r"top to bottom|from the top|top down", clause):
+        order.reverse()
+    for name in names:
+        if re.search(rf"\b{name}\b( block| one)? (on|at) (the )?top", clause):
+            order = [n for n in order if n != name] + [name]
+        if re.search(rf"\b{name}\b( block| one)? (on|at) (the )?bottom", clause):
+            order = [name] + [n for n in order if n != name]
+    return tower(order) if len(order) > 1 else None
+
+
+def tower(bottom_up: list[str]) -> Step:
+    return [["on", upper, lower] for lower, upper in zip(bottom_up, bottom_up[1:])]
+
+
+def row(names: list[str], field: Field) -> Step:
+    """Side by side, first one on the left."""
+    x, middle = sum(field.x) / 2, sum(field.y) / 2
+    return [["at", n, x, middle + (i - (len(names) - 1) / 2) * 90] for i, n in enumerate(names)]
+
+
+def pyramid(names: list[str], field: Field) -> Step:
+    """Two side by side, and one on top across the gap."""
+    x, y, half = sum(field.x) / 2, sum(field.y) / 2, 0.55 * field.size
+    return [
+        ["at", names[0], x, y - half, field.z(0)], ["at", names[1], x, y + half, field.z(0)], ["at", names[2], x, y, field.z(1)],
+    ]
+
+
+def _tokens(clause: str, names: list[str]) -> list[str]:
+    """The words that matter, in order: block names, relations and groups."""
+    patterns = [(re.compile(rf"\b(?:{p})\b"), token) for p, token in _WORDS] + [(re.compile(rf"\b{n}\b"), n) for n in names]
+    tokens, at = [], 0
+    while found := [(m.start(), -m.end(), token) for p, token in patterns if (m := p.search(clause, at))]:
+        _, end, token = min(found)  # the earliest, and of those the longest
+        tokens.append(token)
+        at = -end
+    return tokens
+
+
+def _blocks(tokens: list[str], names: list[str]) -> list[str]:
+    """The blocks a clause is about: those it names, or all of them, minus the exceptions."""
+    named: list[str] = []
+    banned: list[str] = []
+    into = named
+    for token in tokens:
+        if token == "EXCEPT":
+            into = banned
+        elif token in names and token not in into:
+            into.append(token)
+    if "ALL" in tokens or (banned and not named):
+        named = list(names)
+    return [n for n in named if n not in banned]
+
+
+def _relations(tokens: list[str], names: list[str]) -> Step:
+    """Chains like `red on yellow on green`, `red and blue on green`, `red left of blue and green behind red`."""
+    step: Step = []
+    subjects: list[str] = []
+    relation, done = None, False
+    for token in tokens:
+        if token in _RELATIONS:
+            relation = token
+        elif token == "AND" and done:
+            subjects, done = [], False
+        elif token == "ALL":
+            subjects = list(names)
+        elif token == "TABLE":
+            step += [["on", n, "table"] for n in subjects]
+            subjects, done = [], True
+        elif token in names and relation is None:
+            subjects.append(token)
+        elif token in names:
+            movers = [n for n in subjects if n != token]
+            step += tower([token, *movers]) if relation == "on" else [[relation, n, token] for n in movers]
+            subjects, relation, done = [token], None, True
+    return step

@@ -1,0 +1,118 @@
+"""Find the coloured blocks in one colour + depth picture from the wrist camera.
+
+Colour says which block, depth says where. No training, no calibration: the camera's
+pose comes from the machine's own frame system.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+
+from simon.scene import Block, Field, Scene
+
+HUES = {"red": 0, "orange": 28, "yellow": 50, "green": 140, "cyan": 180, "blue": 222, "purple": 280, "pink": 330}
+MIN_PIXELS = 60
+
+
+@dataclass(frozen=True)
+class CameraPose:
+    """Where the camera is and which way it looks: columns of `turn` are image right, image down, forward."""
+
+    at: np.ndarray
+    turn: np.ndarray
+
+    @classmethod
+    def from_viam(cls, pose) -> CameraPose:
+        """From a Viam pose, whose orientation vector says where +z points, then how far to twist about it."""
+        lat = math.acos(max(-1.0, min(1.0, pose.o_z)))
+        lon = math.atan2(pose.o_y, pose.o_x) if 1 - abs(pose.o_z) > 1e-4 else 0.0
+        return cls(np.array([pose.x, pose.y, pose.z]), _spin(lon) @ _tilt(lat) @ _spin(math.radians(pose.theta)))
+
+
+def _spin(a: float) -> np.ndarray:
+    return np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1]])
+
+
+def _tilt(a: float) -> np.ndarray:
+    return np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
+
+
+def depth_from_viam(raw: bytes) -> np.ndarray:
+    """Viam's raw depth format: 8 bytes of magic, 8 of width, 8 of height, then big-endian millimetres."""
+    width, height = int.from_bytes(raw[8:16], "big"), int.from_bytes(raw[16:24], "big")
+    return np.frombuffer(raw, ">u2", offset=24).reshape(height, width).astype(float)
+
+
+def deproject(depth: np.ndarray, camera: CameraPose, focal: float) -> np.ndarray:
+    """Every pixel's point in the world."""
+    height, width = depth.shape
+    right = (np.arange(width) + 0.5 - width / 2) / focal
+    down = (np.arange(height) + 0.5 - height / 2) / focal
+    rays = np.stack([np.broadcast_to(right, depth.shape), np.broadcast_to(down[:, None], depth.shape), np.ones_like(depth)], axis=-1)
+    return camera.at + (rays * depth[..., None]) @ camera.turn.T
+
+
+def hue_saturation_value(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    r, g, b = (rgb[..., i].astype(float) / 255 for i in range(3))
+    high, low = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    span = np.where(high > low, high - low, 1.0)
+    hue = np.select([high == r, high == g], [(g - b) / span % 6, (b - r) / span + 2], (r - g) / span + 4) * 60
+    return hue, np.where(high > 0, (high - low) / np.maximum(high, 1e-9), 0.0), high
+
+
+def find_blocks(rgb: np.ndarray, depth: np.ndarray, camera: CameraPose, focal: float, names: list[str], field: Field) -> Scene:
+    """The blocks in the picture. `rgb` and `depth` are the same size, and `focal` is in their pixels.
+
+    A block with something standing on it only shows its sides, so it takes its place
+    on the map from whatever stands on it.
+    """
+    points = deproject(depth, camera, focal)
+    hue, saturation, value = hue_saturation_value(rgb)
+    solid = (depth > 0) & (saturation > 0.5) & (value > 0.06) & (points[..., 2] > field.top + 0.1 * field.size)
+    off = np.stack([np.abs((hue - HUES[name] + 180) % 360 - 180) for name in names])
+    nearest = np.where(off.min(axis=0) < 35, off.argmin(axis=0), -1)
+
+    seen: Scene = {}
+    covered: list[tuple[str, float, float, float]] = []
+    for i, name in enumerate(names):
+        mask = solid & (nearest == i)
+        spots = points[mask]
+        if len(spots) < MIN_PIXELS:
+            continue
+        top = float(np.percentile(spots[:, 2], 95))
+        face = spots[spots[:, 2] > top - 0.12 * field.size]
+        area = float(np.sum((depth[mask][spots[:, 2] > top - 0.12 * field.size] / focal) ** 2))
+        if area > 0.6 * field.size**2:
+            x, y, yaw = fit_square(face[:, :2])
+            seen[name] = Block(name, x, y, float(np.median(face[:, 2])) - field.size / 2, yaw)
+        else:
+            covered.append((name, float(np.median(spots[:, 0])), float(np.median(spots[:, 1])), top - field.size / 2))
+    return seen | place_covered(covered, seen, field)
+
+
+def place_covered(covered: list[tuple[str, float, float, float]], seen: Scene, field: Field) -> Scene:
+    """Put each block whose top can't be seen under the nearest one that is higher up."""
+    out: Scene = {}
+    for name, x, y, z in covered:
+        over = [b for b in seen.values() if b.z > z + field.size / 2 and math.hypot(b.x - x, b.y - y) < 1.5 * field.size]
+        if over:
+            roof = min(over, key=lambda b: math.hypot(b.x - x, b.y - y))
+            out[name] = Block(name, roof.x, roof.y, field.z(field.level(z)), roof.yaw)
+    return out
+
+
+def fit_square(xy: np.ndarray) -> tuple[float, float, float]:
+    """Middle and yaw (in [-45, 45)) of the tightest rectangle around the points."""
+    best = None
+    for degrees in range(-45, 45, 1):
+        a = math.radians(degrees)
+        along = xy @ np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+        low, high = np.percentile(along, [1, 99], axis=0)
+        area = float(np.prod(high - low))
+        if best is None or area < best[0]:
+            u, v = (low + high) / 2
+            best = (area, u * math.cos(a) - v * math.sin(a), u * math.sin(a) + v * math.cos(a), float(degrees))
+    return best[1], best[2], best[3]

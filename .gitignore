@@ -35,3 +35,5 @@ dist/
 *.env
 .env*
 viam.json
+
+.pytest_cache/

@@ -1,20 +1,22 @@
-"""The simjam-test service: reset the scene, run the task once, report the result.
+"""The simjam-test service: reset the scene, play a round of Simon Says, report the result.
 
-Judges and the Sim Jam check script send this service three DoCommands:
-
-    {"command": "reset"}   -> {"reset": true}
-    {"command": "run"}     -> {"passed": true, "summary": "<one line>", "metrics": {...}}
-    {"command": "status"}  -> the last run's result
-
-Write your task in `run_task`, and anything your scene needs before a run in
-`reset`. Add attributes and dependencies as your scene needs them.
+    {"command": "reset"}                                   scatter the blocks (add "seed" to replay a table)
+    {"command": "run"}                                     "Simon says build a traffic light"
+    {"command": "run", "say": "Simon says take a bow"}     whatever you like
+    {"command": "status"}                                  the last result, or how the current round is going
+    {"command": "look"}                                    where the robot sees the blocks
+    {"command": "help"}                                    everything a person or a chatbot needs to know
 """
 
+import asyncio
 import time
 from typing import ClassVar, Mapping, Optional, Sequence, Tuple
 
 from typing_extensions import Self
+from viam.components.arm import Arm
+from viam.components.camera import Camera
 from viam.components.generic import Generic as GenericComponent
+from viam.components.gripper import Gripper
 from viam.logging import getLogger
 from viam.proto.app.robot import ComponentConfig
 from viam.proto.common import ResourceName
@@ -22,17 +24,29 @@ from viam.resource.base import ResourceBase
 from viam.resource.easy_resource import EasyResource
 from viam.resource.types import Model, ModelFamily
 from viam.services.generic import Generic
+from viam.services.motion import Motion
 from viam.utils import ValueTypes, struct_to_dict
 
+from simon.errors import BusyError, SimonError
+from simon.game import DEFAULT_ORDER, GREMLINS, Game
+from simon.manual import manual
+from simon.robot import Robot
+from simon.scene import Field
+
 LOGGER = getLogger(__name__)
+
+# The resources a machine has to have, and what they are called unless the config says otherwise.
+NEEDS = {"world": (GenericComponent, "sim-world"), "arm": (Arm, "arm"), "gripper": (Gripper, "gripper"), "camera": (Camera, "cam")}
+BLOCKS = ["red", "yellow", "green", "blue"]
 
 
 class SimJamTest(Generic, EasyResource):
     # The middle part is your module's name. scripts/rename.py sets it here, in meta.json and in the machine configs.
-    MODEL: ClassVar[Model] = Model(ModelFamily("hackathons", "simjam-template"), "simjam-test")
+    MODEL: ClassVar[Model] = Model(ModelFamily("hackathons", "simon-says"), "simjam-test")
 
-    world: GenericComponent
+    game: Game
     last_result: Optional[dict] = None
+    task: Optional[asyncio.Task] = None
 
     @classmethod
     def new(cls, config: ComponentConfig, dependencies: Mapping[ResourceName, ResourceBase]) -> Self:
@@ -42,54 +56,74 @@ class SimJamTest(Generic, EasyResource):
 
     @classmethod
     def validate_config(cls, config: ComponentConfig) -> Tuple[Sequence[str], Sequence[str]]:
-        """Check the attributes and return the names of the resources this service depends on.
-
-        viam-server starts the required dependencies first and passes them to
-        `new` and `reconfigure`. TODO: add your arm, gripper, camera, ...
-        """
+        """The resources this service depends on; viam-server starts them first."""
         attrs = struct_to_dict(config.attributes)
-        world = str(attrs.get("world", "sim-world"))
-        return [world], []
+        names = [str(attrs.get(key, default)) for key, (_, default) in NEEDS.items()]
+        return [*names, str(Motion.get_resource_name("builtin"))], []
 
     def reconfigure(self, config: ComponentConfig, dependencies: Mapping[ResourceName, ResourceBase]) -> None:
         attrs = struct_to_dict(config.attributes)
-        world = str(attrs.get("world", "sim-world"))
-        self.world = dependencies[GenericComponent.get_resource_name(world)]
-        # TODO: read your other attributes and dependencies here.
+        found = {key: dependencies[kind.get_resource_name(str(attrs.get(key, default)))] for key, (kind, default) in NEEDS.items()}
+        motion = dependencies[Motion.get_resource_name("builtin")]
+        blocks = [str(name) for name in attrs.get("blocks", BLOCKS)]
+        robot = Robot(found["arm"], found["gripper"], found["camera"], motion, Field(), blocks)
+        self.game = Game(robot, found["world"], robot.field, blocks)
 
-    async def reset(self) -> dict:
-        """Put the scene back to its starting state."""
-        # The world's own reset sends arms home and props back to their spawn poses.
-        await self.world.do_command({"command": "reset"})
+    async def reset(self, seed: Optional[float] = None) -> dict:
+        """Put the scene back to its starting state: arm home, blocks scattered."""
+        if self.task is not None and not self.task.done():
+            self.task.cancel()
+            await asyncio.wait([self.task])
+            await self.game.robot.arm.stop()
         self.last_result = None
-        # TODO: anything else your scene needs before a run.
-        return {"reset": True}
+        return {"reset": True, "seed": await self.game.deal(seed)}
 
-    async def run_task(self) -> dict:
-        """Your task: drive the robot once, then decide whether it passed.
+    async def run(self, command: Mapping[str, ValueTypes]) -> dict:
+        """Play a round, time it, and keep the result for `status`.
 
-        Return {"passed": bool, "summary": "<one line>", "metrics": {...}}.
-        `run` adds the run time to metrics, so you don't need to time it.
-        As shipped it moves nothing.
+        The round is its own task, so the robot finishes it even if whoever asked hangs up.
         """
-        # TODO: drive the robot, then measure the result.
-        return {"passed": False, "summary": "TODO: write your task in run_task", "metrics": {}}
+        if self.task is not None and not self.task.done():
+            raise BusyError("I'm in the middle of a round. Ask for `status`, or `reset` to stop.")
+        self.task = asyncio.create_task(self._round(command))
+        await asyncio.wait([self.task])
+        if self.task.cancelled():
+            return {"passed": False, "summary": "FAIL: stopped by a reset", "metrics": {}}
+        return self.task.result()
 
-    async def run(self) -> dict:
-        """Run the task once, time it, and keep the result for `status`."""
-        start = time.monotonic()
+    async def _round(self, command: Mapping[str, ValueTypes]) -> dict:
+        start, sim_start = time.monotonic(), await self._sim_time()
+        game = self.game
         try:
-            result = await self.run_task()
+            result = await game.round(str(command.get("say", DEFAULT_ORDER)), command.get("goal"), command.get("gremlin"))
+        except SimonError as e:
+            result = {"passed": False, "summary": f"FAIL: {e}", "metrics": {"moves": game.moves, "misses": game.misses}, "diary": list(game.diary)}
         except Exception as e:
-            LOGGER.exception("run_task failed")
-            result = {"passed": False, "summary": f"run_task raised {type(e).__name__}: {e}", "metrics": {}}
-        result.setdefault("metrics", {})["run_time_s"] = round(time.monotonic() - start, 2)
+            LOGGER.exception("round failed")
+            result = {"passed": False, "summary": f"FAIL: {type(e).__name__}: {e}", "metrics": {}, "diary": list(game.diary)}
+        result["metrics"]["run_time_s"] = round(time.monotonic() - start, 2)
+        result["metrics"]["sim_time_s"] = round(await self._sim_time() - sim_start, 2)
+        if game.seed is not None:
+            result["metrics"]["seed"] = game.seed
         self.last_result = result
         return result
 
+    async def _sim_time(self) -> float:
+        return (await self.game.world.do_command({"command": "status"}))["sim_time"]
+
     async def status(self) -> dict:
-        """The result of the last run."""
+        """The result of the last run, or the diary of the one under way."""
+        if self.task is not None and not self.task.done():
+            return {"running": True, "passed": None, "summary": self.game.diary[-1] if self.game.diary else "starting", "diary": list(self.game.diary)}
         return self.last_result or {"passed": None, "summary": "no run yet", "metrics": {}}
+
+    async def look(self) -> dict:
+        """Where the robot sees the blocks, for a chatbot to plan with."""
+        scene = await self.game.robot.look()
+        return {
+            "blocks": {b.name: {"x": round(b.x), "y": round(b.y), "z": round(b.z), "level": self.game.field.level(b.z)} for b in scene.values()},
+            "not_seen": [name for name in self.game.names if name not in scene],
+        }
 
     async def do_command(
         self,
@@ -98,11 +132,15 @@ class SimJamTest(Generic, EasyResource):
         timeout: Optional[float] = None,
         **kwargs,
     ) -> Mapping[str, ValueTypes]:
-        cmd = command.get("command")
+        cmd = command.get("command", "run" if "say" in command or "goal" in command else None)
         if cmd == "reset":
-            return await self.reset()
+            return await self.reset(command.get("seed"))
         if cmd == "run":
-            return await self.run()
+            return await self.run(command)
         if cmd == "status":
             return await self.status()
-        raise ValueError(f"Unknown command {cmd!r}. Use reset, run or status.")
+        if cmd == "look":
+            return await self.look()
+        if cmd == "help":
+            return manual(self.game.names, self.game.field, GREMLINS)
+        raise ValueError(f"Unknown command {cmd!r}. Use reset, run, status, look or help.")
