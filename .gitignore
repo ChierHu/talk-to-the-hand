@@ -37,3 +37,4 @@ dist/
 viam.json
 
 .pytest_cache/
+!cell/gso/**/*.obj
