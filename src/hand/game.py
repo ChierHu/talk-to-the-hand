@@ -57,10 +57,10 @@ MAX_MISSES = 4
 # It knows nothing about them but their names, which are for the referee: a big model has to make them out.
 CLUTTER = {
     "egg": (44, 56), "water-bottle": (56, 140), "glass": (62, 90),
-    # scanned from real things (Google Scanned Objects): props of the things scene
-    "mug": (54, 81), "dinosaur": (46, 79), "dog": (65, 70), "elephant": (57, 81),
+    # scanned from a real one (Google Scanned Objects): a prop of the things scene
+    "mug": (54, 81),
 }
-SCANNED = {"mug", "dinosaur", "dog", "elephant"}
+SCANNED = {"mug"}
 
 
 def prop(name: str) -> str:

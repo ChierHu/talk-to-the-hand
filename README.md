@@ -55,7 +55,7 @@ The first start downloads about 200 MB. The robot is ready when simjam-test says
 
 ## Let an agent drive
 
-Every new table has blocks, fruit and a soda on it, and four everyday things picked at random: a mug, a toy dog, a toy elephant and a toy triceratops scanned from real ones ([Google Scanned Objects](https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/), CC-BY 4.0, via [mujoco_scanned_objects](https://github.com/kevinzakka/mujoco_scanned_objects)), an egg, a water bottle or a glass. Nobody taught the robot what they are. The model works them out from the picture.
+Every new table has blocks, fruit and a soda on it, and four everyday things: a mug scanned from a real one ([Google Scanned Objects](https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/), CC-BY 4.0, via [mujoco_scanned_objects](https://github.com/kevinzakka/mujoco_scanned_objects)), an egg, a water bottle and a glass. Nobody taught the robot what they are. The model works them out from the picture.
 
 [`agent/hand.py`](agent/hand.py) turns the robot into something a coding agent already knows how to use, and [`agent/AGENTS.md`](agent/AGENTS.md) tells it how. Open this repo in Claude Code, Codex or Cursor and say *"put the salt in the basket"*. It runs:
 

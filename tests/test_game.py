@@ -70,7 +70,7 @@ def test_a_bare_table_is_laid_again():
 
 
 def test_scanned_things_are_moved_by_their_scene_prop_name():
-    """The mug and the toys come from the things scene, whose props are called things/<name>."""
+    """The mug comes from the things scene, whose props are called things/<name>."""
     async def deal():
         world = World()
         game = Game(Robot(), world, FIELD)
@@ -80,7 +80,6 @@ def test_scanned_things_are_moved_by_their_scene_prop_name():
 
     at, truth = asyncio.run(deal())
     assert "things/mug" in at and "mug" not in at
-    assert "things/dog" in at
     assert all("/" not in name for name in truth)
 
 
