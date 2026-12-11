@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from hand.errors import UnknownSentenceError
 from hand.goals import Step
 from hand.pictures import LETTER_V, SMILEY, circle, hanoi, picture, rainbow
-from hand.scene import Field, Scene
+from hand.scene import Field, Scene, in_box
 
 # The magic word, in a few languages.
 MAGIC = re.compile(
@@ -171,7 +171,13 @@ def _clause(clause: str, text: str, scene: Scene, field: Field, names: list[str]
     def has(pattern: str) -> bool:
         return bool(re.search(pattern, clause))
 
-    if has(r"\bpoint|\btouch\b|\bwhere|\bfind\b") and blocks:
+    emptied = re.search(r"\b(?:empty|pour|tip|dump|unload)(?: out)? (?:out )?(?:of )?(?:the |everything in the |all in the )?(basket|bin)\b", clause)
+    if emptied:
+        where = field.boxes[emptied[1]]
+        inside = [n for n in names if n in scene and in_box(scene[n], where, field)]
+        to = next((box for box in field.boxes if box != emptied[1] and box in tokens), None)
+        return [["in", n, to] for n in inside] if to else [["on", n, "table"] for n in inside]
+    if has(r"\bpoint|\btouch\b|\bpress\b|\bpush (?:down )?on\b|\btap\b|\bwhere|\bfind\b") and blocks:
         return [["point_at", blocks[0]]]
     if has(r"traffic.?light|stop.?light"):
         return tower([n for n in ("green", "yellow", "red") if n in names])
@@ -182,7 +188,7 @@ def _clause(clause: str, text: str, scene: Scene, field: Field, names: list[str]
         return [["on", n, "table"] for n in blocks or names]
     if any(box in tokens for box in field.boxes):
         return _into_boxes(tokens, blocks or names, names, field)
-    if has(r"\b(tidy|clean|clear|sort)\b"):
+    if has(r"\b(tidy|clean|clear|sort)\b") and not has(r"\bby\b"):
         return [["in", n, "basket" if field.kinds[n].group in ("fruit", "food") else "bin"] for n in blocks or names]
     relations = _relations(tokens, names)
     if relations:

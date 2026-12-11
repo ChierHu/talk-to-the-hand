@@ -69,6 +69,27 @@ The first start downloads about 200 MB. The robot is ready when simjam-test says
 | Please wave, then take a bow | does both. It also nods, shakes its head and dances |
 | 请把水果放进篮子 | speaks some Chinese, too |
 
+### The jobs other robot agents get tested on
+
+Robot-use agents such as HexaShell, RoboHarness, PyRUA, OpenRUA and Hebbian's RUA are scored on task sets from RoboTwin, LIBERO, RoboDojo, RoboCasa and BEHAVIOR. These are the ones that fit on our table, all checked by physics:
+
+| The task | Say this |
+| :-- | :-- |
+| stack blocks, stack blocks by language | Please stack the blocks · Please build a tower with red on top |
+| unstack blocks | Please unstack the blocks |
+| align blocks | Please line up the blocks |
+| sort by size, sort by instruction | Please sort the blocks by size · Please tidy up |
+| pick and place (LIBERO object, banana in bowl) | Please pick up the soda and place it in the basket · Please put the fruit in the basket |
+| place A to the left of B | Please put the soda to the left of the red block |
+| hand over | Please hand me the green block |
+| press a button | Please press the red block |
+| push | Please push the blue block to the left |
+| pour things out of a bowl | Please pour the basket into the bin · Please empty the basket |
+| wave hello | Please wave |
+| Tower of Hanoi | Please solve the Tower of Hanoi |
+
+Not yet: anything with a door, a drawer, a liquid or a cloth. There are none on the table.
+
 These go in the web page, or in a command: `{"command": "run", "say": "Please make a rainbow"}`.
 
 ## How it sees

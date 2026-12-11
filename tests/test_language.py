@@ -149,3 +149,19 @@ def test_nonsense_is_still_nonsense(sentence):
 def test_says_so_when_it_does_not_understand():
     with pytest.raises(UnknownSentenceError, match="Chatbots"):
         understand("Please write me a poem", SCENE, FIELD, NAMES)
+
+
+def _in_the_basket():
+    basket = FIELD.boxes["basket"]
+    return {**TABLE, **{n: FIELD.thing(n, basket.x + dx, basket.y, FIELD.top + 30) for n, dx in (("orange", -30), ("plum", 30))}}
+
+
+@pytest.mark.parametrize("sentence, steps", [
+    ("please empty the basket", [[["on", "orange", "table"], ["on", "plum", "table"]]]),
+    ("please pour the basket into the bin", [[["in", "orange", "bin"], ["in", "plum", "bin"]]]),
+    ("please tip out the basket onto the table", [[["on", "orange", "table"], ["on", "plum", "table"]]]),
+    ("please press the red block", [[["point_at", "red"]]]),
+    ("please sort the blocks by size", [understand("please line up the blocks by size", TABLE, FIELD, ALL).steps[0]]),
+])
+def test_more_jobs_from_the_benchmarks(sentence, steps):
+    assert understand(sentence, _in_the_basket(), FIELD, ALL).steps == steps
