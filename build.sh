@@ -17,4 +17,4 @@ $PYTHON cell/make_things.py || exit 1
 
 $PYTHON -m PyInstaller --onefile --collect-all viam --hidden-import="googleapiclient" src/main.py
 
-tar -czvf dist/archive.tar.gz meta.json ./dist/main ./cell ./app
+tar -czvf dist/archive.tar.gz meta.json dist/main cell app
