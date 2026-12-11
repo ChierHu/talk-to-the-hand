@@ -27,7 +27,7 @@ Open the [**talk-to-the-hand**](https://talk-to-the-hand_hackathons.viamapplicat
 
 For anything else, use the brain built into Viam: on the machine's page in the [Viam app](https://app.viam.com), click **AI assistant** (bottom right), choose **Astra**, and say:
 
-> Read simjam-test's notes, then: put the mug in the basket
+> Read simjam-test's notes, then: pick up the egg and put it in the bin
 
 It reads the robot's manual, looks at the table, plans the moves, and the physics referee says whether it worked.
 
