@@ -187,6 +187,8 @@ def _clause(clause: str, text: str, scene: Scene, field: Field, names: list[str]
     if has(r"take .*(apart|down)|unstack|knock|spread|separate|break .*(up|down)|flatten"):
         return [["on", n, "table"] for n in blocks or names]
     if any(box in tokens for box in field.boxes):
+        if not blocks and "ALL" not in tokens and "REST" not in tokens:
+            return None  # it didn't catch what: something it doesn't know, for a bigger brain
         return _into_boxes(tokens, blocks or names, names, field)
     if has(r"\b(tidy|clean|clear|sort)\b") and not has(r"\bby\b"):
         return [["in", n, "basket" if field.kinds[n].group in ("fruit", "food") else "bin"] for n in blocks or names]

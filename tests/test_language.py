@@ -165,3 +165,10 @@ def _in_the_basket():
 ])
 def test_more_jobs_from_the_benchmarks(sentence, steps):
     assert understand(sentence, _in_the_basket(), FIELD, ALL).steps == steps
+
+
+@pytest.mark.parametrize("sentence", ["please put the egg in the bin", "please put the cup in the basket", "please throw the sponge away"])
+def test_leaves_what_it_does_not_know_to_a_bigger_brain(sentence):
+    """Never 'everything in the bin' because it didn't catch what."""
+    with pytest.raises(UnknownSentenceError):
+        understand(sentence, TABLE, FIELD, ALL)
