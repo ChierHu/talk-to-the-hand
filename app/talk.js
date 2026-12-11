@@ -136,13 +136,18 @@ async function order({ label, ...command }) {
     const hand = await robot;
     // The brain is a big model: it sees the picture, the map and the manual, and plans with the same few moves.
     // Without a please there's nothing to plan: the robot refuses on its own.
-    const planned = command.goal || command.moves || command.command || command.gremlin || !POLITE.test(command.say);
+    // No key: the robot does what it understands itself, and the Viam app's own AI assistant (free) does the rest.
+    const planned = command.goal || command.moves || command.command || command.gremlin || !POLITE.test(command.say) || !localStorage.getItem("openrouter-key");
     let result = planned ? await play(hand, command, answer) : null;
     for (let tries = 0; !planned && tries < 3 && !result?.passed; tries++) {
       write(answer, tries ? "🧠 Trying another way…" : "🧠 Thinking…", $("brain").selectedOptions[0].textContent.slice(3));
       const plan = await think(hand, command.say, result);
       write(answer, `🧠 ${capital(plan.why ?? "here goes")}…`);
       result = await play(hand, { ...command, goal: plan.goal, moves: plan.moves }, answer);
+    }
+    if (planned && !localStorage.getItem("openrouter-key") && /know how to do/.test(result.summary)) {
+      write(answer, "🧠 That's one for a bigger brain", `In the Viam app, open your machine, click AI assistant (bottom right), pick Astra, and say: Read simjam-test's notes, then: ${command.say}`);
+      return speak("That's one for a bigger brain.");
     }
     verdict(answer, result);
   } catch (error) {
@@ -178,12 +183,8 @@ const POLITE = /\b(please|pls|plz|por favor|bitte|per favore)\b|s'il (vous|te) p
 
 /** Ask a big model what to do: it sees what the robot sees, and answers with a goal or moves from the manual. */
 async function think(hand, said, last) {
-  let key = localStorage.getItem("openrouter-key");
-  if (!key) {
-    key = prompt("Your OpenRouter key. It stays in this browser and goes only to openrouter.ai.")?.trim();
-    if (!key) throw new BrainError("No key, no AI.");
-    localStorage.setItem("openrouter-key", key);
-  }
+  const key = localStorage.getItem("openrouter-key");
+  if (!key) throw new BrainError("No OpenRouter key: add one from the 🧠 menu.");
   const [manual, map, { picture }] = await Promise.all([hand.doCommand({ command: "help" }), hand.doCommand({ command: "look" }), hand.doCommand({ command: "eye" })]);
   const ask = [
     "You are the brain of a robot arm. Here is its manual, what it sees now (map, in mm), and its wrist camera's picture.",
@@ -266,7 +267,17 @@ function listen() {
 window.addEventListener("unhandledrejection", ({ reason }) => console.error(reason));
 if (navigator.language.startsWith("zh")) $("tongue").value = "zh-CN";
 $("brain").value = localStorage.getItem("brain") || "openai/gpt-6.2-astra";
-$("brain").onchange = () => localStorage.setItem("brain", $("brain").value);
+$("brain").onchange = () => {
+  if ($("brain").value === "key") {
+    const key = prompt("Your OpenRouter key. It stays in this browser and goes only to openrouter.ai.")?.trim();
+    if (key) localStorage.setItem("openrouter-key", key);
+  } else if ($("brain").value === "forget") {
+    localStorage.removeItem("openrouter-key");
+  } else {
+    return localStorage.setItem("brain", $("brain").value);
+  }
+  $("brain").value = localStorage.getItem("brain") || "openai/gpt-6.2-astra";
+};
 for (const idea of IDEAS) {
   const chip = Object.assign(document.createElement("button"), { className: "glass", textContent: idea.label ?? idea.say });
   chip.onclick = () => {
