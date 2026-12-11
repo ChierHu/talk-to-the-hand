@@ -9,12 +9,12 @@ from datetime import timedelta
 
 import numpy as np
 from PIL import Image
-from viam.components.arm import Arm, JointPositions
+from viam.components.arm import Arm
 from viam.components.camera import Camera
 from viam.components.gripper import Gripper
 from viam.services.motion import Motion
 
-from simon.errors import GraspFailedError
+from simon.errors import BlockedError, GraspFailedError
 from simon.kinematics import Path, Tip, arch, joints_for, points_down, square_yaw, swing, tip_at, wrap
 from simon.scene import Block, Field, Scene, apart, fill_in
 from simon.vision import CameraPose, depth_from_viam, find_blocks
@@ -42,14 +42,23 @@ class Robot:
         return list((await self.arm.get_joint_positions()).values)
 
     async def follow(self, path: Path) -> None:
-        """Play a timed path, then wait for the arm to settle on its last point."""
+        """Play a timed path, then wait until the arm has come to rest at the end of it."""
 
         async def batches():
             yield [Arm.TrajectoryPoint(time=timedelta(seconds=t), positions=joints) for t, joints in path]
 
         async for _ in self.arm.move_through_joint_positions_streamed(batches()):
             pass
-        await self.arm.move_to_joint_positions(JointPositions(values=path[-1][1]))
+        goal, last = path[-1][1], path[0][1]
+        for _ in range(50):
+            here = await self.joints()
+            off, crept = (max(abs(a - b) for a, b in zip(here, there)) for there in (goal, last))
+            if off < 0.15 or crept < 0.02:  # there, or as close as whatever it is touching allows
+                break
+            last = here
+            await asyncio.sleep(0.04)
+        if off > 4.0:
+            raise BlockedError(f"something stopped the arm {off:.0f} degrees short of where it was going")
 
     async def go(self, stop: Tip, over: float = -1e9, speed: float | None = None) -> None:
         """Take the fingertips to `stop` by way of at least the height `over`."""
@@ -113,7 +122,7 @@ class Robot:
     async def place(self, x: float, y: float, z: float, yaw: float, scene: Scene) -> None:
         """Put down what the gripper holds, with the block's middle at (x, y, z)."""
         here = tip_at(await self.joints())
-        down = Tip(x, y, z + 1.0, square_yaw(yaw, here.yaw))
+        down = Tip(x, y, z + 2.0, square_yaw(yaw, here.yaw))
         await self.go(down, over=self.tallest(scene) + self.field.size / 2 + CLEARANCE, speed=self.speed * 0.8)
         await self.jaws(AJAR)
         await self.go(down.at(z=down.z + 60))

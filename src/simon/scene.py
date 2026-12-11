@@ -49,6 +49,11 @@ class Field:
         """The middle of a block at that level."""
         return self.top + self.size * (level + 0.5)
 
+    def snap(self, z: float) -> float:
+        """That height, or the exact height of a stacked block if it's within a couple of millimetres of one."""
+        exact = self.z(self.level(z))
+        return exact if abs(z - exact) < 0.1 * self.size else z
+
     def inside(self, x: float, y: float, slack: float = 0.0) -> bool:
         return (self.x[0] - slack <= x <= self.x[1] + slack) and (self.y[0] - slack <= y <= self.y[1] + slack)
 

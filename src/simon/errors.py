@@ -25,6 +25,10 @@ class GraspFailedError(SimonError):
     """The gripper closed and came up empty."""
 
 
+class BlockedError(SimonError):
+    """The arm ran into something on its way."""
+
+
 class NoRoomError(SimonError):
     """There is no free spot on the table to put a block down."""
 

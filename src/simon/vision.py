@@ -87,7 +87,7 @@ def find_blocks(rgb: np.ndarray, depth: np.ndarray, camera: CameraPose, focal: f
         area = float(np.sum((depth[mask][spots[:, 2] > top - 0.12 * field.size] / focal) ** 2))
         if area > 0.6 * field.size**2:
             x, y, yaw = fit_square(face[:, :2])
-            seen[name] = Block(name, x, y, float(np.median(face[:, 2])) - field.size / 2, yaw)
+            seen[name] = Block(name, x, y, field.snap(float(np.median(face[:, 2])) - field.size / 2), yaw)
         else:
             covered.append((name, float(np.median(spots[:, 0])), float(np.median(spots[:, 1])), top - field.size / 2))
     return seen | place_covered(covered, seen, field)
