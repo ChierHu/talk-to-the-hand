@@ -31,7 +31,8 @@
             "threshold": 1,
             "position": [0.5, -0.06, 0.014],
             "mass": 0.1,
-            "color": [1.0, 0.37, 0.0]
+            "color": [1.0, 0.37, 0.0],
+            "texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/orange-peel.png"
           },
           {
             "name": "plum",
@@ -40,7 +41,8 @@
             "threshold": 1,
             "position": [0.5, 0.06, 0.01],
             "mass": 0.08,
-            "color": [0.66, 0.3, 0.95]
+            "color": [0.66, 0.3, 0.95],
+            "texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/plum-skin.png"
           },
           {
             "name": "donut",
@@ -49,7 +51,8 @@
             "threshold": 1,
             "position": [0.36, 0.14, -0.0],
             "mass": 0.06,
-            "color": [1.0, 0.36, 0.66]
+            "color": [1.0, 0.36, 0.66],
+            "texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/donut-glaze.png"
           },
           {
             "name": "soda",
@@ -58,7 +61,8 @@
             "threshold": 1,
             "position": [0.5, 0.14, 0.027],
             "mass": 0.06,
-            "color": [0.1, 0.76, 0.84]
+            "color": [0.1, 0.76, 0.84],
+            "texture": "${packages.module.m_hackathons_talk-to-the-hand}/cell/soda-can.png"
           },
           {
             "name": "cup",

@@ -74,6 +74,8 @@ The web page does the same with **GPT-6.2 Astra** (or Claude Fable 5.2, from the
 
 ### Next
 
+**Say a thing into being.** "Make me a rubber duck, then put it in the basket": a 3D model (Claude Fable, say) builds the duck, the simulator drops it on the table, and GPT Astra, which has never seen it, picks it up. Every game a new object, so nothing can be learned by heart. The simulator needs one more command for that: add a prop while running.
+
 Everyday things that look and behave like the real ones: scanned objects such as [Google Scanned Objects](https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/) with their textures, a donut that squashes and a can that crumples (MuJoCo can simulate soft bodies), and more rooms than one table: a kitchen counter, a shelf, a desk.
 
 ## Things to say
