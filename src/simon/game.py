@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import math
 import random
+from dataclasses import replace
 
 from viam.components.generic import Generic
 from viam.logging import getLogger
@@ -30,6 +31,7 @@ GREMLINS = {
     "blind": "knocks the camera 29 mm out of place, as on our real arm; it should fail",
 }
 BLIND_MM = 29.3  # how far off our real arm's camera calibration turned out to be
+ASIDE = (700.0, -120.0)  # where blocks wait, out of everyone's way, while the table is dealt
 STILL = 2.0  # mm; nothing is ever more still than this
 MAX_MISSES = 4
 
@@ -59,6 +61,14 @@ class Game:
             out[name] = Block(name, x, y, z, math.degrees(2 * math.atan2(k, w)))
         return out
 
+    async def put(self, block: Block) -> None:
+        """Have the physics engine move a block."""
+        half = math.radians(block.yaw) / 2
+        await self.world.do_command({
+            "command": "set_prop_pose", "prop": block.name, "position": [block.x / 1000, block.y / 1000, block.z / 1000 + 0.001],
+            "orientation_wxyz": [math.cos(half), 0.0, 0.0, math.sin(half)],
+        })
+
     async def settled(self) -> Scene:
         """Where every block is once they have all stopped moving."""
         last = await self.truth()
@@ -76,12 +86,11 @@ class Game:
         self.diary.clear()
         self.robot.lens_offset, self.came_from = 0.0, None
         await self.world.do_command({"command": "reset"})
-        for block in scatter(self.seed, self.names, self.field).values():
-            half = math.radians(block.yaw) / 2
-            await self.world.do_command({
-                "command": "set_prop_pose", "prop": block.name, "position": [block.x / 1000, block.y / 1000, block.z / 1000 + 0.001],
-                "orientation_wxyz": [math.cos(half), 0.0, 0.0, math.sin(half)],
-            })
+        table = scatter(self.seed, self.names, self.field)
+        for i, block in enumerate(table.values()):  # clear the table first, or a block might be put inside one that has yet to move
+            await self.put(replace(block, x=ASIDE[0], y=ASIDE[1] + 2 * self.field.size * i))
+        for block in table.values():
+            await self.put(block)
         await self.robot.jaws(OPEN)
         await self.settled()
         return self.seed
@@ -199,11 +208,7 @@ class Game:
         """A gremlin: slide a block 60 mm away while the robot isn't looking."""
         block = (await self.truth())[name]
         away = 60.0 if block.y < sum(self.field.y) / 2 else -60.0
-        half = math.radians(block.yaw) / 2
-        await self.world.do_command({
-            "command": "set_prop_pose", "prop": name, "position": [block.x / 1000, (block.y + away) / 1000, block.z / 1000],
-            "orientation_wxyz": [math.cos(half), 0.0, 0.0, math.sin(half)],
-        })
+        await self.put(replace(block, y=block.y + away))
 
     def verdict(self, said: str, checks: list[dict]) -> dict:
         passed = all(check["ok"] for check in checks)
