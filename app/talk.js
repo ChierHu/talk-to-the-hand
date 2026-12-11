@@ -152,8 +152,15 @@ async function order({ label, ...command }) {
       result = await play(hand, { ...command, goal: plan.goal, moves: plan.moves }, answer);
     }
     if (planned && !localStorage.getItem("openrouter-key") && /know how to do/.test(result.summary)) {
-      write(answer, "🧠 That's one for a bigger brain", `In the Viam app, open your machine, click AI assistant (bottom right), pick Astra, and say: Read simjam-test's notes, then: ${command.say}`);
-      return speak("That's one for a bigger brain.");
+      const ask = `Read simjam-test's notes, then: ${command.say}`;
+      write(answer, "🧠 That's one for Astra", "In the Viam app, on this machine's page, click AI assistant (bottom right), pick Astra, and paste.");
+      const copy = Object.assign(document.createElement("button"), { className: "glass copy", textContent: "📋 Copy for Astra" });
+      copy.onclick = async () => {
+        await navigator.clipboard.writeText(ask);
+        copy.textContent = "✓ Copied";
+      };
+      answer.append(copy);
+      return speak($("tongue").value.startsWith("zh") ? "这个交给 Astra 吧。" : "That one's for Astra.");
     }
     verdict(answer, result);
   } catch (error) {
